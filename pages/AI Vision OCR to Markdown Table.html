@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Vision OCR to Markdown Table (LM Studio)</title>
+    
+    <!-- โหลด PDF.js สำหรับแปลงหน้า PDF เป็นรูปภาพ -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    </script>
+    <!-- Marked.js สำหรับแสดงตัวอย่างตาราง Markdown แบบ Real-time -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <style>
+        :root {
+            /* ธีมสีฟ้าทั้งหมด ยกเว้นสีตัวอักษร */
+            --bg-color: #e0f2fe;          /* พื้นหลังหลักสีฟ้าอ่อน */
+            --card-bg: #f0f9ff;           /* พื้นหลังการ์ดสีฟ้าสว่าง */
+            --header-bg: #bae6fd;         /* พื้นหลังส่วนหัว/กล่องย่อยสีฟ้า */
+            --primary-color: #0284c7;     /* สีฟ้าหลัก (ปุ่ม/เส้นเน้น) */
+            --primary-hover: #0369a1;     /* สีฟ้าเข้มเมื่อชี้ปุ่ม */
+            --secondary-btn: #38bdf8;     /* สีฟ้ารองสำหรับปุ่มทั่วไป */
+            --accent-btn: #7dd3fc;        /* สีฟ้าพาสเทลสำหรับปุ่มเสริม */
+            --border-color: #7dd3fc;      /* เส้นขอบสีฟ้า */
+            --input-bg: #ffffff;          /* พื้นหลังช่องกรอกข้อมูล */
+            
+            /* สีตัวอักษรคงเดิมเพื่อให้อ่านง่ายชัดเจน */
+            --text-color: #1e293b;        
+            --text-muted: #475569;        
+            --text-on-dark: #ffffff;      
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif, 'Sarabun';
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.5;
+        }
+
+        header {
+            background-color: var(--card-bg);
+            padding: 16px 24px;
+            border-radius: 12px;
+            border: 2px solid var(--border-color);
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 10px rgba(2, 132, 199, 0.1);
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.4rem;
+            color: var(--text-color);
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 20px;
+            width: 100%;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        @media (max-width: 960px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .sidebar {
+            background-color: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(2, 132, 199, 0.1);
+            border: 2px solid var(--border-color);
+            height: fit-content;
+        }
+
+        .step-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+            background-color: var(--header-bg);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            text-align: left;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .step-btn:hover {
+            background-color: var(--accent-btn);
+        }
+
+        .step-btn.active {
+            background-color: var(--primary-color);
+            color: var(--text-on-dark);
+            border-color: var(--primary-hover);
+            font-weight: 600;
+            box-shadow: 0 2px 6px rgba(2, 132, 199, 0.3);
+        }
+
+        .param-group {
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px dashed var(--border-color);
+        }
+
+        .form-group {
+            margin-bottom: 14px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-color);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 9px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 0.9rem;
+            box-sizing: border-box;
+            background-color: var(--input-bg);
+            color: var(--text-color);
+        }
+
+        .workspace {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.1);
+            border: 2px solid var(--border-color);
+        }
+
+        .card h3 {
+            margin-top: 0;
+            margin-bottom: 14px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid var(--header-bg);
+            color: var(--text-color);
+        }
+
+        .file-input-wrapper {
+            margin-bottom: 15px;
+            padding: 18px;
+            background-color: var(--header-bg);
+            border: 2px dashed var(--primary-color);
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 18px;
+            border: 1px solid var(--primary-color);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--text-color);
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: var(--text-on-dark);
+        }
+        .btn-primary:hover { background-color: var(--primary-hover); }
+
+        .btn-secondary {
+            background-color: var(--secondary-btn);
+            color: var(--text-color);
+        }
+        .btn-secondary:hover { background-color: var(--accent-btn); }
+
+        .btn-accent {
+            background-color: var(--accent-btn);
+            color: var(--text-color);
+        }
+        .btn-accent:hover { background-color: var(--header-bg); }
+
+        .btn-full {
+            width: 100%;
+            margin-top: 12px;
+            padding: 12px;
+            font-size: 1rem;
+        }
+
+        textarea {
+            width: 100%;
+            box-sizing: border-box;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px;
+            font-family: 'Consolas', 'Courier New', monospace, 'Sarabun';
+            font-size: 0.92rem;
+            resize: vertical;
+            background-color: var(--input-bg);
+            color: var(--text-color);
+        }
+
+        /* ส่วนแสดงผลตาราง Preview */
+        .preview-box {
+            margin-top: 15px;
+            padding: 16px;
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow-x: auto;
+            min-height: 120px;
+        }
+
+        .preview-box table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+            font-size: 0.9rem;
+        }
+
+        .preview-box th, .preview-box td {
+            border: 1px solid var(--border-color);
+            padding: 8px 12px;
+            text-align: left;
+        }
+
+        .preview-box th {
+            background-color: var(--header-bg);
+            font-weight: 700;
+        }
+
+        .preview-box tr:nth-child(even) {
+            background-color: var(--card-bg);
+        }
+
+        .tab-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div>
+        <h1>📊 AI Vision OCR to Markdown Table <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: normal;">| LM Studio Local Pipeline</span></h1>
+    </div>
+    <div style="font-size: 0.85rem; color: var(--text-muted);">
+        รองรับ: รูปภาพ (PNG/JPG), แผนภูมิ/กราฟ, PDF, และข้อความดิบ
+    </div>
+</header>
+
+<div class="container">
+    <!-- แถบด้านข้าง (Sidebar) -->
+    <aside class="sidebar">
+        <h3 style="margin-top: 0; font-size: 1.05rem;">🎯 โหมดการแปลงเป็นตาราง</h3>
+        <button class="step-btn active" onclick="switchMode(1)">1. แปลงตารางเอกสาร & PDF (OCR)</button>
+        <button class="step-btn" onclick="switchMode(2)">2. สกัดข้อมูลจากแผนภูมิ / กราฟ</button>
+        <button class="step-btn" onclick="switchMode(3)">3. จัดระเบียบข้อความดิบเป็นตาราง</button>
+
+        <div class="param-group">
+            <h3 style="margin-top: 0; font-size: 1.05rem;">⚙️ ตั้งค่า LM Studio Server</h3>
+            <div class="form-group">
+                <label for="lmUrl">API Endpoint:</label>
+                <input type="text" id="lmUrl" class="form-control" value="http://localhost:1234/v1/chat/completions">
+            </div>
+            <div class="form-group">
+                <label for="modelName">Vision Model Name:</label>
+                <input type="text" id="modelName" class="form-control" value="gemma-4-e4b-it" placeholder="เช่น qwen2.5-vl, gemma-3, llava">
+            </div>
+            <div class="form-group">
+                <label for="pdfScale">ความละเอียดภาพ PDF (Scale):</label>
+                <select id="pdfScale" class="form-control">
+                    <option value="1.5">1.5x (เร็ว - เอกสารทั่วไป)</option>
+                    <option value="2.0" selected>2.0x (แนะนำ - ตารางตัวเลขชัดเจน)</option>
+                    <option value="2.5">2.5x (สูง - ตัวอักษรเล็ก/กราฟละเอียด)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="tempRange">Temperature (แนะนำ 0.1 สำหรับ OCR):</label>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <input type="range" id="tempRange" min="0.0" max="1.0" step="0.1" value="0.1" style="flex-grow: 1;">
+                    <span id="tempVal" style="font-weight: bold;">0.1</span>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- พื้นที่ทำงานหลัก (Workspace) -->
+    <main class="workspace">
+        <!-- ส่วนที่ 1: นำเข้าข้อมูล (ไฟล์ภาพ / PDF / ข้อความ) -->
+        <div class="card">
+            <h3>📥 1. นำเข้าข้อมูลต้นฉบับ (ภาพ / แผนภูมิ / PDF / ข้อความ)</h3>
+            <div class="file-input-wrapper">
+                <input type="file" id="fileInput" accept=".png, .jpg, .jpeg, .webp, .pdf" style="width: 100%; max-width: 400px;">
+                <div style="margin-top: 12px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                    <button class="btn btn-primary" onclick="processFileDirectlyToTable()">⚡ อ่านไฟล์และสร้างตารางทันที (1-Click OCR)</button>
+                    <button class="btn btn-secondary" onclick="extractRawContextOnly()">🔍 สกัดเฉพาะข้อความดิบก่อน</button>
+                </div>
+                <div id="extractStatus" style="margin-top: 10px; font-size: 0.9rem; font-weight: 600;"></div>
+            </div>
+
+            <label style="font-weight: 600; display: block; margin-bottom: 6px;">ข้อความต้นฉบับ / ข้อมูลที่สกัดได้ (สามารถพิมพ์หรือวางข้อความดิบที่ต้องการแปลงเป็นตารางที่นี่ได้โดยตรง):</label>
+            <textarea id="userInputBox" rows="6" placeholder="วางข้อความดิบ หรือกดปุ่มด้านบนเพื่ออ่านข้อมูลจากไฟล์ภาพ/แผนภูมิ/PDF..."></textarea>
+        </div>
+
+        <!-- ส่วนที่ 2: คำสั่งควบคุมโครงสร้างตาราง (System Prompt) -->
+        <div class="card">
+            <h3 id="modeTitle">🛠️ 2. คำสั่งควบคุมโครงสร้างตาราง (System Prompt)</h3>
+            <div id="modeNotice" style="margin-bottom: 10px; font-size: 0.88rem; color: var(--text-muted);">
+                ปรับแต่งคำสั่งเพื่อให้ AI จัดรูปแบบคอลัมน์และแถวตามต้องการ
+            </div>
+            <textarea id="systemPromptBox" rows="6" spellcheck="false"></textarea>
+            
+            <button id="sendBtn" class="btn btn-primary btn-full" onclick="convertTextToMarkdownTable()">
+                🔄 แปลงข้อมูลในช่องด้านบนเป็น Markdown Table ที่สมบูรณ์
+            </button>
+        </div>
+
+        <!-- ส่วนที่ 3: ผลลัพธ์ Markdown Table และตัวอย่างตารางจริง -->
+        <div class="card">
+            <h3>📋 3. ผลลัพธ์ Markdown Table</h3>
+            <div style="display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap;">
+                <button class="btn btn-primary" onclick="copyOutputText()">📋 คัดลอกโค้ด Markdown</button>
+                <button class="btn btn-secondary" onclick="exportToMarkdownFile()">💾 บันทึกไฟล์ .md</button>
+                <button class="btn btn-secondary" onclick="exportToWord()">📄 ส่งออก Word (.doc)</button>
+                <button class="btn btn-accent" onclick="clearOutput()">🗑️ ล้างผลลัพธ์</button>
+            </div>
+
+            <div class="tab-bar">
+                <button id="btnViewRaw" class="btn btn-primary" style="padding: 6px 14px; font-size: 0.85rem;" onclick="togglePreview('raw')">โค้ด Markdown</button>
+                <button id="btnViewRender" class="btn btn-accent" style="padding: 6px 14px; font-size: 0.85rem;" onclick="togglePreview('render')">ดูหน้าตาตารางจริง (Preview)</button>
+            </div>
+
+            <textarea id="outputBox" rows="14" placeholder="ตาราง Markdown ที่สมบูรณ์จะแสดงที่นี่..." oninput="renderMarkdownPreview()"></textarea>
+            <div id="markdownPreview" class="preview-box" style="display: none;"></div>
+        </div>
+    </main>
+</div>
+
+<script>
+    // อัปเดตค่า Temperature
+    document.getElementById('tempRange').addEventListener('input', (e) => {
+        document.getElementById('tempVal').innerText = parseFloat(e.target.value).toFixed(1);
+    });
+
+    // ชุดคำสั่ง System Prompt สำหรับการแปลงเป็น Markdown Table
+    const prompts = {
+        1: {
+            title: "โหมด 1: แปลงตารางเอกสาร & PDF (Strict OCR to Markdown Table)",
+            notice: "เหมาะสำหรับเอกสารสแกน, ใบเสร็จ, รายงานการเงิน, ตารางข้อมูลใน PDF",
+            system: `คุณคือผู้เชี่ยวชาญด้านการทำ OCR และโครงสร้างข้อมูล (Data Structuring)
+หน้าที่ของคุณคือแปลงข้อมูลจากภาพ เอกสาร PDF หรือข้อความที่ได้รับ ให้เป็นตาราง Markdown Table ที่สมบูรณ์ 100%
+
+กฎการทำงานอย่างเคร่งครัด:
+1. ถอดความตัวอักษร ตัวเลข หน่วยนับ และสัญลักษณ์ทั้งหมดให้ตรงตามต้นฉบับ ห้ามคาดเดาหรือดัดแปลงตัวเลขเอง
+2. จัดโครงสร้างให้อยู่ในรูปแบบมาตรฐานของ Markdown Table (ใช้เครื่องหมาย | คั่นคอลัมน์ และมีแถวคั่นหัวตาราง |---|---| เสมอ)
+3. หากในต้นฉบับมีการผสานเซลล์ (Merged Cells) ให้แยกข้อมูลใส่ให้ครบทุกแถวเพื่อให้ตารางไม่เบี้ยว
+4. หากในเซลล์มีข้อความหลายบรรทัด ให้ใช้ <br> คั่นแทนการขึ้นบรรทัดใหม่ เพื่อไม่ให้โครงสร้างตารางพัง
+5. แสดงผลลัพธ์เป็นตาราง Markdown ที่สะอาด พร้อมหัวข้อตาราง (ถ้ามี) โดยไม่ต้องมีคำอธิบายเกริ่นนำหรือสรุปท้ายที่เยิ่นเย้อ`
+        },
+        2: {
+            title: "โหมด 2: สกัดข้อมูลจากแผนภูมิ / กราฟ (Chart & Graph to Table)",
+            notice: "เหมาะสำหรับกราฟแท่ง, กราฟเส้น, กราฟวงกลม, Infographic เพื่อดึงค่าตัวเลขออกมาเป็นตาราง",
+            system: `คุณคือผู้เชี่ยวชาญด้านการวิเคราะห์ข้อมูลจากภาพกราฟและแผนภูมิ (Chart Data Extraction)
+หน้าที่ของคุณคืออ่านค่าข้อมูลทั้งหมดจากแผนภูมิ กราฟแท่ง กราฟเส้น หรือแผนภาพ แล้วแปลงออกมาเป็นตาราง Markdown Table ที่ชัดเจน
+
+กฎการทำงานอย่างเคร่งครัด:
+1. ระบุชื่อแผนภูมิ ชื่อแกน X และชื่อแกน Y (รวมถึงหน่วยวัด เช่น %, บาท, คน) ให้ชัดเจน
+2. ดึงค่าตัวเลขของทุกชุดข้อมูล (Series/Legend) ตามแต่ละหมวดหมู่หรือช่วงเวลา มาเรียงเป็นคอลัมน์ใน Markdown Table
+3. หากกราฟไม่มีตัวเลขกำกับบนจุดข้อมูล ให้ประมาณค่าจากเส้นสเกลแกนอย่างแม่นยำที่สุด และใส่เครื่องหมาย ~ หน้าตัวเลขที่ประมาณค่า
+4. ตรวจสอบให้แน่ใจว่าโครงสร้าง Markdown Table ถูกต้อง สมบูรณ์ สามารถนำไปคัดลอกใช้งานต่อได้ทันที`
+        },
+        3: {
+            title: "โหมด 3: จัดระเบียบข้อความดิบเป็นตาราง (Unstructured Text to Table)",
+            notice: "เหมาะสำหรับข้อความยาวๆ รายการสินค้า รายชื่อ หรือบันทึกที่ยังไม่ได้จัดตาราง",
+            system: `คุณคือผู้เชี่ยวชาญด้านการจัดระเบียบข้อมูล (Data Analyst)
+หน้าที่ของคุณคือวิเคราะห์ข้อความดิบที่ได้รับ ค้นหาความสัมพันธ์ของข้อมูล และจัดกลุ่มให้อยู่ในรูปแบบ Markdown Table ที่อ่านง่ายและเป็นระบบระเบียบที่สุด
+
+กฎการทำงานอย่างเคร่งครัด:
+1. กำหนดชื่อหัวคอลัมน์ (Headers) ที่สื่อความหมายชัดเจนและครอบคลุมข้อมูลทั้งหมด
+2. จัดเรียงข้อมูลแต่ละรายการลงในแถวให้ครบถ้วน ห้ามตกหล่นข้อมูลสำคัญ
+3. หากรายการใดไม่มีข้อมูลในคอลัมน์นั้น ให้ใส่เครื่องหมาย - แทนการเว้นว่าง
+4. ส่งออกผลลัพธ์เป็น Markdown Table ที่สมบูรณ์พร้อมใช้งานทันที`
+        }
+    };
+
+    function switchMode(modeNum) {
+        document.querySelectorAll('.step-btn').forEach((btn, idx) => {
+            if (idx === modeNum - 1) btn.classList.add('active');
+            else btn.classList.remove('active');
+        });
+        const selected = prompts[modeNum];
+        if (selected) {
+            document.getElementById('modeTitle').innerText = selected.title;
+            document.getElementById('modeNotice').innerText = selected.notice;
+            document.getElementById('systemPromptBox').value = selected.system;
+        }
+    }
+
+    window.onload = function() {
+        switchMode(1);
+    };
+
+    // ฟังก์ชันเตรียมรูปภาพ Base64 จากไฟล์ภาพหรือ PDF
+    async function prepareImagesFromFile(file, statusText) {
+        const fileName = file.name.toLowerCase();
+        const pdfScale = parseFloat(document.getElementById('pdfScale').value) || 2.0;
+        let base64Images = [];
+
+        if (fileName.match(/\.(png|jpg|jpeg|webp)$/)) {
+            const base64 = await fileToBase64(file);
+            base64Images.push(base64);
+        } else if (fileName.endsWith('.pdf')) {
+            statusText.innerText = "⏳ กำลังแปลงหน้า PDF เป็นภาพความละเอียดสูง...";
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            
+            for (let i = 1; i <= pdf.numPages; i++) {
+                statusText.innerText = `⏳ กำลังแปลงหน้า PDF ที่ ${i} / ${pdf.numPages}...`;
+                const page = await pdf.getPage(i);
+                const viewport = page.getViewport({ scale: pdfScale });
+                const canvas = document.createElement('canvas');
+                const context = canvas.getContext('2d');
+                canvas.height = viewport.height;
+                canvas.width = viewport.width;
+
+                await page.render({ canvasContext: context, viewport: viewport }).promise;
+                base64Images.push(canvas.toDataURL('image/png'));
+            }
+        } else {
+            throw new Error("รองรับเฉพาะไฟล์ .png, .jpg, .jpeg, .webp และ .pdf เท่านั้น");
+        }
+        return base64Images;
+    }
+
+    // ⚡ ฟังก์ชัน 1-Click: อ่านไฟล์และแปลงเป็น Markdown Table ทันที
+    async function processFileDirectlyToTable() {
+        const fileInput = document.getElementById('fileInput');
+        const statusText = document.getElementById('extractStatus');
+        const userInputBox = document.getElementById('userInputBox');
+        const outputBox = document.getElementById('outputBox');
+        const systemPrompt = document.getElementById('systemPromptBox').value;
+        const lmUrl = document.getElementById('lmUrl').value;
+        const modelName = document.getElementById('modelName').value;
+        const temperature = parseFloat(document.getElementById('tempRange').value);
+
+        if (!fileInput.files[0]) {
+            alert('กรุณาเลือกไฟล์รูปภาพ แผนภูมิ หรือ PDF ก่อนครับ');
+            return;
+        }
+
+        statusText.innerText = "⏳ กำลังเตรียมไฟล์...";
+        outputBox.value = "";
+
+        try {
+            const base64Images = await prepareImagesFromFile(fileInput.files[0], statusText);
+            let finalMarkdown = "";
+
+            for (let idx = 0; idx < base64Images.length; idx++) {
+                statusText.innerText = `🤖 AI Vision กำลังแปลงหน้า ${idx + 1} / ${base64Images.length} เป็นตาราง Markdown...`;
+                
+                const response = await fetch(lmUrl, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        model: modelName,
+                        messages: [
+                            { role: "system", content: systemPrompt },
+                            {
+                                role: "user",
+                                content: [
+                                    {
+                                        type: "text",
+                                        text: "จงสกัดข้อมูลทั้งหมดในภาพนี้ (ทั้งข้อความ ตาราง และตัวเลขในแผนภูมิ/กราฟ) ออกมาเป็น Markdown Table ที่สมบูรณ์และแม่นยำที่สุด"
+                                    },
+                                    {
+                                        type: "image_url",
+                                        image_url: { url: base64Images[idx] }
+                                    }
+                                ]
+                            }
+                        ],
+                        temperature: temperature,
+                        max_tokens: 4096,
+                        stream: false
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`LM Studio Error (${response.status}): ตรวจสอบการเปิด Server และชื่อโมเดล Vision`);
+                }
+
+                const result = await response.json();
+                const pageContent = result.choices[0].message.content.trim();
+                
+                if (base64Images.length > 1) {
+                    finalMarkdown += `### 📄 หน้า ${idx + 1}\n\n${pageContent}\n\n`;
+                } else {
+                    finalMarkdown += `${pageContent}\n`;
+                }
+
+                outputBox.value = finalMarkdown.trim();
+                userInputBox.value = finalMarkdown.trim();
+                renderMarkdownPreview();
+            }
+
+            statusText.innerText = "✅ แปลงเป็นตาราง Markdown สำเร็จสมบูรณ์!";
+        } catch (error) {
+            console.error(error);
+            statusText.innerText = "❌ เกิดข้อผิดพลาด";
+            alert("Error: " + error.message);
+        }
+    }
+
+    // 🔍 ฟังก์ชันสกัดเฉพาะข้อความดิบจากไฟล์ก่อน (เผื่อผู้ใช้ต้องการแก้ไขข้อความก่อนสร้างตาราง)
+    async function extractRawContextOnly() {
+        const fileInput = document.getElementById('fileInput');
+        const statusText = document.getElementById('extractStatus');
+        const userInputBox = document.getElementById('userInputBox');
+        const lmUrl = document.getElementById('lmUrl').value;
+        const modelName = document.getElementById('modelName').value;
+        const temperature = parseFloat(document.getElementById('tempRange').value);
+
+        if (!fileInput.files[0]) {
+            alert('กรุณาเลือกไฟล์ก่อนครับ');
+            return;
+        }
+
+        statusText.innerText = "⏳ กำลังสกัดข้อความดิบ...";
+        userInputBox.value = "";
+
+        try {
+            const base64Images = await prepareImagesFromFile(fileInput.files[0], statusText);
+            let combinedText = "";
+
+            for (let idx = 0; idx < base64Images.length; idx++) {
+                statusText.innerText = `🔍 กำลังอ่านข้อความหน้า ${idx + 1} / ${base64Images.length}...`;
+                
+                const response = await fetch(lmUrl, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        model: modelName,
+                        messages: [
+                            {
+                                role: "user",
+                                content: [
+                                    {
+                                        type: "text",
+                                        text: "ถอดข้อความและตัวเลขทั้งหมดที่ปรากฏในภาพนี้แบบละเอียดครบทุกบรรทัด"
+                                    },
+                                    {
+                                        type: "image_url",
+                                        image_url: { url: base64Images[idx] }
+                                    }
+                                ]
+                            }
+                        ],
+                        temperature: temperature,
+                        max_tokens: 4096,
+                        stream: false
+                    })
+                });
+
+                if (!response.ok) throw new Error(`HTTP Status ${response.status}`);
+                const result = await response.json();
+                combinedText += `--- หน้า ${idx + 1} ---\n${result.choices[0].message.content}\n\n`;
+                userInputBox.value = combinedText.trim();
+            }
+
+            statusText.innerText = "✅ สกัดข้อความดิบเรียบร้อย สามารถแก้ไขและกดแปลงเป็นตารางด้านล่างได้";
+        } catch (error) {
+            statusText.innerText = "❌ เกิดข้อผิดพลาดในการสกัดข้อความ";
+            alert("Error: " + error.message);
+        }
+    }
+
+    // 🔄 ฟังก์ชันแปลงข้อความในช่อง userInputBox ให้เป็น Markdown Table (รองรับ Streaming)
+    async function convertTextToMarkdownTable() {
+        const outputBox = document.getElementById('outputBox');
+        const rawText = document.getElementById('userInputBox').value.trim();
+        const systemPrompt = document.getElementById('systemPromptBox').value;
+        const lmUrl = document.getElementById('lmUrl').value;
+        const modelName = document.getElementById('modelName').value;
+        const temperature = parseFloat(document.getElementById('tempRange').value);
+
+        if (!rawText) {
+            alert("กรุณาใส่ข้อความ หรืออัปโหลดไฟล์ก่อนครับ");
+            return;
+        }
+
+        const sendBtn = document.getElementById('sendBtn');
+        sendBtn.disabled = true;
+        sendBtn.innerHTML = `⏳ กำลังสร้างตาราง Markdown...`;
+        outputBox.value = "";
+
+        try {
+            const response = await fetch(lmUrl, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    model: modelName,
+                    messages: [
+                        { role: "system", content: systemPrompt },
+                        { role: "user", content: `จงแปลงข้อมูลต่อไปนี้ให้เป็น Markdown Table ที่สมบูรณ์:\n\n${rawText}` }
+                    ],
+                    temperature: temperature,
+                    stream: true
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP Status ${response.status}: ไม่สามารถเชื่อมต่อ LM Studio ได้`);
+            }
+
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder("utf-8");
+            let fullText = "";
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+
+                const chunk = decoder.decode(value, { stream: true });
+                const lines = chunk.split('\n');
+                
+                for (const line of lines) {
+                    if (line.startsWith('data: ')) {
+                        const jsonStr = line.slice(6).trim();
+                        if (jsonStr === '[DONE]') continue;
+                        try {
+                            const parsed = JSON.parse(jsonStr);
+                            const content = parsed.choices[0]?.delta?.content;
+                            if (content) {
+                                fullText += content;
+                                outputBox.value = fullText.trim();
+                                outputBox.scrollTop = outputBox.scrollHeight;
+                            }
+                        } catch (e) {}
+                    }
+                }
+            }
+            renderMarkdownPreview();
+        } catch (error) {
+            outputBox.value = `❌ เกิดข้อผิดพลาด: ${error.message}`;
+        } finally {
+            sendBtn.disabled = false;
+            sendBtn.innerHTML = `🔄 แปลงข้อมูลในช่องด้านบนเป็น Markdown Table ที่สมบูรณ์`;
+        }
+    }
+
+    function fileToBase64(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = error => reject(error);
+        });
+    }
+
+    // สลับมุมมองระหว่างโค้ด Markdown กับตารางจริง
+    function togglePreview(mode) {
+        const outputBox = document.getElementById('outputBox');
+        const previewBox = document.getElementById('markdownPreview');
+        const btnRaw = document.getElementById('btnViewRaw');
+        const btnRender = document.getElementById('btnViewRender');
+
+        if (mode === 'render') {
+            renderMarkdownPreview();
+            outputBox.style.display = 'none';
+            previewBox.style.display = 'block';
+            btnRender.className = 'btn btn-primary';
+            btnRaw.className = 'btn btn-accent';
+        } else {
+            outputBox.style.display = 'block';
+            previewBox.style.display = 'none';
+            btnRaw.className = 'btn btn-primary';
+            btnRender.className = 'btn btn-accent';
+        }
+    }
+
+    function renderMarkdownPreview() {
+        const content = document.getElementById('outputBox').value;
+        const previewBox = document.getElementById('markdownPreview');
+        if (typeof marked !== 'undefined') {
+            previewBox.innerHTML = marked.parse(content || '*ยังไม่มีข้อมูลตาราง*');
+        }
+    }
+
+    function copyOutputText() {
+        const outputBox = document.getElementById('outputBox');
+        if (!outputBox.value.trim()) return;
+        navigator.clipboard.writeText(outputBox.value).then(() => {
+            alert('📋 คัดลอกตาราง Markdown เรียบร้อยแล้ว!');
+        });
+    }
+
+    function clearOutput() {
+        document.getElementById('outputBox').value = '';
+        document.getElementById('markdownPreview').innerHTML = '';
+    }
+
+    function exportToMarkdownFile() {
+        const content = document.getElementById('outputBox').value;
+        if (!content.trim()) return;
+        const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'OCR_Table_Result.md';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 100);
+    }
+
+    function exportToWord() {
+        const content = document.getElementById('outputBox').value;
+        if (!content.trim()) return;
+
+        // แปลง Markdown Table เป็นตาราง HTML ก่อนส่งออก Word เพื่อให้เปิดใน Word เป็นตารางสวยงาม
+        const htmlTableContent = (typeof marked !== 'undefined') ? marked.parse(content) : content.replace(/\n/g, '<br>');
+
+        const htmlHeader = `
+            <html xmlns:o="urn:schemas-microsoft-com:office:office" 
+                  xmlns:w="urn:schemas-microsoft-com:office:word" 
+                  xmlns="http://www.w3.org/TR/REC-html40">
+            <head>
+                <meta charset="utf-8">
+                <title>OCR Markdown Table</title>
+                <style>
+                    @page { size: A4; margin: 1in; }
+                    body { font-family: "TH Sarabun PSK", "Sarabun", Arial, sans-serif; font-size: 16pt; }
+                    table { border-collapse: collapse; width: 100%; margin-bottom: 15px; }
+                    th, td { border: 1px solid #0284c7; padding: 6px 10px; text-align: left; }
+                    th { background-color: #bae6fd; font-weight: bold; }
+                </style>
+            </head>
+            <body>
+        `;
+        const fullHtml = htmlHeader + htmlTableContent + `</body></html>`;
+        const blob = new Blob(['\ufeff' + fullHtml], { type: 'application/msword' });
+        const url = URL.createObjectURL(blob);
+        const file = document.createElement('a');
+        file.href = url;
+        file.download = 'OCR_Table_Result.doc';
+        file.click();
+        setTimeout(() => URL.revokeObjectURL(url), 100);
+    }
+</script>
+
+</body>
+</html>

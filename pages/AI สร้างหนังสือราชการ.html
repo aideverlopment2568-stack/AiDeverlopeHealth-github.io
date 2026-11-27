@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SarabanPro - ระบบตรวจสอบและร่างหนังสือราชการ สสจ.สมุทรสาคร</title>
+
+  <!-- Libraries -->
+  <script src="tailwindcss.js"></script>
+  <script src="sweetalert2.all.min.js"></script>
+  <script src="tesseract.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    if (typeof pdfjsLib !== 'undefined') {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+  </script>
+
+  <style>
+    @font-face {
+      font-family: 'Sarabun';
+      src: local('TH Sarabun New'), local('TH Sarabun PSK'), local('Sarabun'), sans-serif;
+    }
+
+    :root {
+      --font-gov: 'TH Sarabun New', 'TH Sarabun PSK', 'Sarabun', sans-serif;
+    }
+
+    body {
+      font-family: var(--font-gov);
+      background: linear-gradient(135deg, #ecfdf5 0%, #f1f5f9 55%, #eff6ff 100%);
+      color: #0f172a;
+    }
+
+    @page {
+      size: A4;
+      margin: 25mm 20mm 20mm 30mm;
+    }
+
+    .a4-paper {
+      background: #ffffff;
+      width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto;
+      padding: 25mm 20mm 20mm 30mm;
+      box-sizing: border-box;
+      box-shadow: 0 20px 45px -12px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(15, 23, 42, 0.05);
+      position: relative;
+      font-size: 16pt;
+      line-height: 1.15;
+      color: #000000;
+      font-family: var(--font-gov);
+    }
+
+    .garuda-icon {
+      display: block !important;
+      max-width: none !important;
+      max-height: none !important;
+      object-fit: contain !important;
+    }
+
+    .preview-container {
+      max-height: 86vh;
+      overflow: auto;
+      padding: 16px 0 32px 0;
+      transform-origin: top center;
+      transition: transform 0.2s ease;
+    }
+
+    .form-section {
+      background: rgba(255, 255, 255, 0.96);
+      padding: 1.25rem;
+      border-radius: 1rem;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 8px 24px -8px rgba(15, 23, 42, 0.06);
+    }
+
+    .input-field {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.5rem;
+      font-size: 0.95rem;
+      background-color: #ffffff;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      outline: none;
+    }
+
+    .input-field:focus {
+      border-color: #059669;
+      box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.14);
+    }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; animation: fadeIn 0.2s ease; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(3px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media print {
+      body, html {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .no-print { display: none !important; }
+      body * { visibility: hidden !important; }
+      #paper, #paper *, #paper .garuda-icon { visibility: visible !important; }
+      .preview-container {
+        transform: none !important;
+        max-height: none !important;
+        overflow: visible !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        display: block !important;
+        width: 100% !important;
+      }
+      #paper {
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 210mm !important;
+        min-height: 297mm !important;
+        margin: 0 !important;
+        padding: 25mm 20mm 20mm 30mm !important;
+        box-shadow: none !important;
+        transform: none !important;
+      }
+    }
+  </style>
+</head>
+
+<body class="p-3 md:p-6">
+
+  <div class="max-w-screen-2xl mx-auto flex flex-col lg:flex-row gap-6">
+
+    <!-- LEFT COLUMN -->
+    <div class="w-full lg:w-5/12 space-y-4 no-print">
+
+      <header class="bg-gradient-to-br from-emerald-800 via-emerald-700 to-teal-800 p-5 rounded-2xl text-white shadow-lg border border-emerald-600/30">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <span class="inline-block text-xs font-semibold tracking-wider uppercase bg-white/15 px-2.5 py-0.5 rounded-full text-emerald-100 mb-1.5">
+              Official Document Assistant
+            </span>
+            <h1 class="text-2xl font-bold tracking-tight">SarabanPro — ระบบร่างหนังสือราชการ</h1>
+            <p class="text-emerald-100/90 text-sm mt-0.5">สำนักงานสาธารณสุขจังหวัดสมุทรสาคร (สสจ.สมุทรสาคร)</p>
+          </div>
+          <div class="bg-white/10 p-2.5 rounded-xl text-center shrink-0">
+            <div class="text-xs text-emerald-100">มาตรฐาน</div>
+            <div class="text-sm font-bold">A4 / สารบรรณ</div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Server & Garuda Settings -->
+      <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm space-y-3">
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1">ตั้งค่า API Server (LM Studio)</label>
+          <input type="text" id="lmUrl" value="http://localhost:1234/v1/chat/completions" class="input-field bg-slate-50 font-mono text-xs">
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <img id="garudaThumb" src="" alt="ตัวอย่างครุฑ" class="w-9 h-9 object-contain rounded border border-slate-200 bg-slate-50 p-0.5">
+            <div>
+              <div class="text-xs font-bold text-slate-700">ไฟล์ตราครุฑ (Garuda)</div>
+              <div id="garudaStatus" class="text-xs text-slate-500">กำลังตรวจสอบไฟล์ครุฑ...</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <label for="garudaUpload" class="cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-1.5 rounded-lg transition">
+              เลือกรูปครุฑ
+            </label>
+            <input type="file" id="garudaUpload" accept=".png,.jpg,.jpeg,.webp,.svg" class="hidden" onchange="handleGarudaUpload(event)">
+            <button type="button" onclick="resetGaruda()" class="text-xs text-slate-500 hover:text-rose-600 px-2 py-1.5 rounded-lg transition" title="คืนค่าเริ่มต้น">
+              รีเซ็ต
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Navigation -->
+      <div class="form-section border-t-4 border-t-emerald-600 p-3.5">
+        <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2 px-1">ขั้นตอนการทำงาน</div>
+        <div id="tabs" class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl text-xs md:text-sm font-bold">
+          <button class="tab-btn py-2 px-2 rounded-lg cursor-pointer bg-white text-emerald-800 shadow-sm transition" onclick="showTab('tab1')">
+            1. สแกนรับเข้า
+          </button>
+          <button class="tab-btn py-2 px-2 rounded-lg cursor-pointer text-slate-600 hover:text-slate-900 transition" onclick="showTab('tab2')">
+            2. วิเคราะห์เจตนา
+          </button>
+          <button class="tab-btn py-2 px-2 rounded-lg cursor-pointer text-slate-600 hover:text-slate-900 transition" onclick="showTab('tab3')">
+            3. ร่าง/ตรวจสอบ
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 1 -->
+      <div id="tab1" class="tab-content active form-section space-y-3">
+        <h2 class="text-base font-bold text-slate-800 flex items-center justify-between border-b border-slate-100 pb-2">
+          <span>1. อัปโหลดหนังสือราชการรับเข้า</span>
+          <span class="text-xs font-normal text-slate-500">PNG, JPG, PDF</span>
+        </h2>
+
+        <div>
+          <label for="inboundFile" class="block text-sm font-bold mb-1 text-slate-700">เลือกไฟล์ต้นฉบับ:</label>
+          <input type="file" id="inboundFile" accept=".png, .jpg, .jpeg, .pdf" class="w-full text-sm file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 cursor-pointer border border-slate-300 rounded-lg p-1.5 bg-white">
+          <button onclick="processInboundDocument()" class="w-full mt-2.5 bg-slate-800 text-white py-2.5 rounded-lg font-bold text-sm shadow hover:bg-slate-900 transition">
+            สแกนและอ่านข้อความจากไฟล์ (OCR)
+          </button>
+          <div id="inboundStatus" class="mt-2 text-xs font-semibold text-emerald-700 bg-emerald-50/70 border border-emerald-100 px-3 py-2 rounded-lg">
+            รอการอัปโหลดไฟล์...
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1">ข้อความดิบที่สแกนได้ (Raw Context):</label>
+          <textarea id="rawText" rows="6" class="input-field" placeholder="ข้อความที่สแกนได้จาก OCR หรือข้อความหนังสือรับเข้าจะปรากฏตรงนี้..."></textarea>
+        </div>
+
+        <button onclick="analyzeAndSummarizePurpose()" class="w-full bg-indigo-600 text-white py-2.5 rounded-lg font-bold text-sm shadow hover:bg-indigo-700 transition">
+          ส่งข้อมูลไปวิเคราะห์เจตนาในขั้นตอนที่ 2
+        </button>
+      </div>
+
+      <!-- TAB 2 -->
+      <div id="tab2" class="tab-content form-section space-y-3">
+        <h2 class="text-base font-bold text-slate-800 border-b border-slate-100 pb-2">
+          2. วิเคราะห์และเลือกวัตถุประสงค์ (สสจ.สมุทรสาคร)
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">หน่วยงานผู้ส่ง (หนังสือรับเข้า):</label>
+            <input type="text" id="f_sender_dept" class="input-field" placeholder="AI สกัดให้อัตโนมัติ">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">เรื่อง (สรุปกระชับ):</label>
+            <input type="text" id="f_subject_summary" class="input-field" placeholder="AI สกัดให้อัตโนมัติ">
+          </div>
+
+          <div class="md:col-span-2">
+            <label class="block text-xs font-bold text-emerald-900 mb-1">รูปแบบการออกหนังสือของ สสจ.สมุทรสาคร:</label>
+            <select id="f_doc_action_type" class="input-field border-emerald-300 font-semibold text-emerald-950" onchange="syncActionPurposeToTab3()">
+              <option value="response_ack">1. หนังสือตอบรับ / แจ้งรับทราบแนวทาง/นโยบาย (ส่งกลับหน่วยงานต้นทาง)</option>
+              <option value="internal_assignment">2. หนังสือสั่งการ / มอบหมายงานหน่วยงานในสังกัด (แจ้ง รพ./สสอ.)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">เจตนาหลักของเรื่อง:</label>
+            <select id="f_purpose_summary" class="input-field">
+              <option value="เร่งรัดและรณรงค์การปฏิบัติงาน">เร่งรัดและรณรงค์การปฏิบัติงาน</option>
+              <option value="แจ้งมอบหมายให้ดำเนินการตามแนวทาง">แจ้งมอบหมายให้ดำเนินการตามแนวทาง</option>
+              <option value="แจ้งเพื่อทราบและถือปฏิบัติ">แจ้งเพื่อทราบและถือปฏิบัติ</option>
+              <option value="ขอข้อมูล/รายงานผลการดำเนินงาน">ขอข้อมูล/รายงานผลการดำเนินงาน</option>
+              <option value="เชิญประชุม/เข้าร่วมกิจกรรม">เชิญประชุม/เข้าร่วมกิจกรรม</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">รูปแบบหนังสือ:</label>
+            <select id="f_doc_type_guess" class="input-field" onchange="syncDocTypeRadio()">
+              <option value="memo">บันทึกข้อความ (ภายใน)</option>
+              <option value="official">หนังสือครุฑ (ภายนอก/สั่งการ)</option>
+              <option value="order">คำสั่งแต่งตั้ง</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">ข้อมูลรายละเอียด / ข้อกำหนดเพิ่มเติม (หากไม่ระบุ AI จะอ้างอิงเฉพาะที่มีในหนังสือต้นฉบับ):</label>
+          <textarea id="internalData" rows="4" class="input-field" placeholder="ระบุเฉพาะข้อมูลหรือเงื่อนไขที่มีจริงในงานนั้นๆ โดยไม่ต้องใส่คำสั่งสมมติหากไม่มีในหนังสือ"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">เกณฑ์ / ระเบียบเฉพาะกิจ (Reference Criteria / PDPA):</label>
+          <textarea id="referenceCriteria" rows="2" class="input-field" placeholder="เช่น อ้างถึงหนังสือกระทรวงสาธารณสุข หรือแนวปฏิบัติ PDPA"></textarea>
+        </div>
+
+        <button onclick="runAuditAndDrafting()" class="w-full bg-emerald-600 text-white py-3 rounded-xl font-bold shadow-md hover:bg-emerald-700 transition text-sm">
+          รันระบบตรวจสอบและร่างหนังสือโต้ตอบ (ไปยังขั้นตอนที่ 3)
+        </button>
+      </div>
+
+      <!-- TAB 3 -->
+      <div id="tab3" class="tab-content form-section space-y-3">
+        <h2 class="text-base font-bold text-slate-800 border-b border-slate-100 pb-2">
+          3. ตรวจสอบและปรับแก้ไขหนังสือราชการ
+        </h2>
+
+        <div class="bg-emerald-50/70 p-3 rounded-xl border border-emerald-200/80 space-y-2.5">
+          <div>
+            <label class="block text-xs font-bold text-emerald-950 mb-1">วัตถุประสงค์การออกหนังสือ:</label>
+            <select id="f_tab3_action_type" class="input-field font-semibold text-emerald-950" onchange="syncActionPurposeFromTab3()">
+              <option value="response_ack">1. หนังสือตอบรับ / แจ้งรับทราบแนวทาง/นโยบาย</option>
+              <option value="internal_assignment">2. หนังสือสั่งการ / มอบหมายงานหน่วยงานในสังกัด (รพ./สสอ.)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-emerald-950 mb-1">ชนิดรูปแบบหนังสือราชการ:</label>
+            <div class="grid grid-cols-3 gap-2">
+              <label class="flex items-center gap-1.5 p-2 border border-slate-200 rounded-lg bg-white cursor-pointer text-xs md:text-sm font-semibold hover:border-emerald-400">
+                <input type="radio" name="docType" value="memo" checked onchange="onDocTypeChange('memo')" class="accent-emerald-600">
+                <span>บันทึกข้อความ</span>
+              </label>
+              <label class="flex items-center gap-1.5 p-2 border border-slate-200 rounded-lg bg-white cursor-pointer text-xs md:text-sm font-semibold hover:border-emerald-400">
+                <input type="radio" name="docType" value="official" onchange="onDocTypeChange('official')" class="accent-emerald-600">
+                <span>หนังสือครุฑ</span>
+              </label>
+              <label class="flex items-center gap-1.5 p-2 border border-slate-200 rounded-lg bg-white cursor-pointer text-xs md:text-sm font-semibold hover:border-emerald-400">
+                <input type="radio" name="docType" value="order" onchange="onDocTypeChange('order')" class="accent-emerald-600">
+                <span>คำสั่งแต่งตั้ง</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">รายงานผลการตรวจสอบ (Audit Report):</label>
+          <textarea id="auditReportBox" rows="3" class="input-field bg-amber-50/70 border-amber-200 text-slate-800 text-xs" readonly placeholder="รายงานการวิเคราะห์จุดบกพร่องและความเสี่ยงจะแสดงที่นี่..."></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">ส่วนราชการ/หน่วยงาน</label>
+            <input type="text" id="f_dept" class="input-field" oninput="updatePreview()">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">ที่ (เลขที่หนังสือ)</label>
+            <input type="text" id="f_no" class="input-field" oninput="updatePreview()">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">วันที่</label>
+            <input type="text" id="f_date" class="input-field" oninput="updatePreview()">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">เรื่อง</label>
+            <input type="text" id="f_subject" class="input-field" oninput="updatePreview()">
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1">เรียน (ผู้รับปฏิบัติ/ปลายทาง)</label>
+            <input type="text" id="f_to" class="input-field" oninput="updatePreview()">
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1">อ้างถึง (ถ้ามี)</label>
+            <input type="text" id="f_ref" class="input-field" oninput="updatePreview()">
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1">สิ่งที่ส่งมาด้วย (ถ้ามี)</label>
+            <input type="text" id="f_attach" class="input-field" oninput="updatePreview()">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">เนื้อหาหนังสือราชการ (แบ่งย่อหน้าด้วยการขึ้นบรรทัดใหม่)</label>
+          <textarea id="f_content" rows="7" class="input-field" oninput="updatePreview()"></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">ชื่อผู้ลงนาม</label>
+            <input type="text" id="f_sign_name" class="input-field" oninput="updatePreview()">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">ตำแหน่งผู้ลงนาม</label>
+            <input type="text" id="f_sign_pos" class="input-field" oninput="updatePreview()">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-3 border-t border-slate-200">
+          <button onclick="saveDraft()" class="bg-amber-600 text-white py-2.5 rounded-lg font-bold shadow-sm text-xs md:text-sm hover:bg-amber-700 transition">
+            บันทึกแบบร่าง
+          </button>
+          <button onclick="loadDraft()" class="bg-slate-700 text-white py-2.5 rounded-lg font-bold shadow-sm text-xs md:text-sm hover:bg-slate-800 transition">
+            ดึงแบบร่างเดิม
+          </button>
+          <button onclick="window.print()" class="bg-emerald-700 text-white py-2.5 rounded-xl font-bold shadow text-xs md:text-sm hover:bg-emerald-800 transition">
+            พิมพ์ / บันทึก PDF
+          </button>
+          <button onclick="exportWord()" class="bg-blue-700 text-white py-2.5 rounded-xl font-bold shadow text-xs md:text-sm hover:bg-blue-800 transition">
+            ส่งออก Word (.doc)
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT COLUMN: PREVIEW AREA -->
+    <div class="w-full lg:w-7/12 bg-slate-200/80 border border-slate-300/80 p-3 md:p-4 rounded-2xl flex flex-col items-center shadow-inner">
+
+      <div class="w-full flex flex-wrap items-center justify-between gap-2 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow no-print text-xs md:text-sm">
+        <span class="font-bold tracking-wide text-slate-100">ตัวอย่างเอกสาร (A4)</span>
+        <div class="flex items-center gap-1.5">
+          <button onclick="zoomOut()" class="bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded-lg font-bold transition" title="ย่อ">- ย่อ</button>
+          <button onclick="zoomReset()" class="bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded-lg font-bold transition" title="ขนาดมาตรฐาน">85%</button>
+          <button onclick="zoomIn()" class="bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded-lg font-bold transition" title="ขยาย">+ ขยาย</button>
+          <button onclick="fitFullWidth()" class="bg-emerald-600 hover:bg-emerald-500 px-3 py-1 rounded-lg font-bold transition ml-1" title="พอดีความกว้าง">พอดีหน้าจอ</button>
+        </div>
+      </div>
+
+      <div class="preview-container w-full flex justify-center" id="previewScrollArea">
+        <div id="paper" class="a4-paper"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const DEFAULT_DEPT = "สำนักงานสาธารณสุขจังหวัดสมุทรสาคร กลุ่มงานพัฒนาคุณภาพและรูปแบบบริการฯ โทร. ๐ ๓๔๘๗ ๑๒๗๖-๘";
+    const DEFAULT_SIGN_NAME = "นพ.ประกิจ สาระเทพ";
+    const DEFAULT_SIGN_POS = "นายแพทย์สาธารณสุขจังหวัดสมุทรสาคร";
+    const DEFAULT_TARGET_UNITS = "ผู้อำนวยการโรงพยาบาลสมุทรสาคร, ผู้อำนวยการโรงพยาบาลกระทุ่มแบน, ผู้อำนวยการโรงพยาบาลบ้านแพ้ว (องค์การมหาชน) และสาธารณสุขอำเภอ ๓ แห่ง";
+    const GARUDA_FALLBACK = "https://upload.wikimedia.org/wikipedia/commons/c/c9/Garuda_Emblem_of_Thailand.svg";
+    const GARUDA_STORAGE_KEY = "sarabanpro_custom_garuda_base64";
+
+    let activeGarudaSrc = "garuda.png";
+
+    function setGarudaSource(src, statusMsg, saveCustom = false) {
+      activeGarudaSrc = src;
+      if (saveCustom) {
+        try { localStorage.setItem(GARUDA_STORAGE_KEY, src); } catch (e) {}
+      }
+      const thumb = document.getElementById("garudaThumb");
+      const statusEl = document.getElementById("garudaStatus");
+      if (thumb) thumb.src = src;
+      if (statusEl && statusMsg) statusEl.innerText = statusMsg;
+      updatePreview();
+    }
+
+    function probeLocalGaruda() {
+      const saved = localStorage.getItem(GARUDA_STORAGE_KEY);
+      if (saved && saved.startsWith("data:image/")) {
+        setGarudaSource(saved, "ใช้รูปครุฑที่อัปโหลดไว้ในเครื่อง");
+        return;
+      }
+
+      const candidates = ["garuda.png", "garuda", "garuda.jpg", "garuda.jpeg", "garuda.webp"];
+      let idx = 0;
+
+      function tryNext() {
+        if (idx >= candidates.length) {
+          setGarudaSource(GARUDA_FALLBACK, "ไม่พบไฟล์ในโฟลเดอร์ ใช้รูปสำรองชั่วคราว");
+          return;
+        }
+        const candidate = candidates[idx++];
+        const tester = new Image();
+        tester.onload = () => {
+          setGarudaSource(candidate, `โหลดสำเร็จจากไฟล์ "${candidate}"`);
+        };
+        tester.onerror = tryNext;
+        tester.src = candidate + "?t=" + Date.now();
+      }
+
+      tryNext();
+    }
+
+    function handleGarudaUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setGarudaSource(e.target.result, `ใช้ไฟล์ "${file.name}" เรียบร้อย`, true);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetGaruda() {
+      localStorage.removeItem(GARUDA_STORAGE_KEY);
+      document.getElementById("garudaUpload").value = "";
+      probeLocalGaruda();
+    }
+
+    let currentZoomScale = 0.85;
+    function applyZoom() {
+      const paper = document.getElementById('paper');
+      if (paper) {
+        paper.style.transform = `scale(${currentZoomScale})`;
+        paper.style.transformOrigin = 'top center';
+      }
+    }
+    function zoomIn() { currentZoomScale = Math.min(currentZoomScale + 0.1, 1.5); applyZoom(); }
+    function zoomOut() { currentZoomScale = Math.max(currentZoomScale - 0.1, 0.4); applyZoom(); }
+    function zoomReset() { currentZoomScale = 0.85; applyZoom(); }
+    function fitFullWidth() {
+      const containerWidth = document.querySelector('.preview-container').clientWidth;
+      const targetScale = (containerWidth - 40) / 794;
+      currentZoomScale = Math.min(Math.max(targetScale, 0.5), 1.2);
+      applyZoom();
+    }
+
+    function showTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('bg-white', 'text-emerald-800', 'shadow-sm');
+        btn.classList.add('text-slate-600');
+      });
+      const activeBtn = document.querySelector(`.tab-btn[onclick*="${tabId}"]`);
+      if (activeBtn) {
+        activeBtn.classList.remove('text-slate-600');
+        activeBtn.classList.add('bg-white', 'text-emerald-800', 'shadow-sm');
+      }
+    }
+
+    function syncActionPurposeToTab3() {
+      document.getElementById('f_tab3_action_type').value = document.getElementById('f_doc_action_type').value;
+    }
+
+    function syncActionPurposeFromTab3() {
+      document.getElementById('f_doc_action_type').value = document.getElementById('f_tab3_action_type').value;
+    }
+
+    function applyClosingPhraseByDocType(docType) {
+      const contentEl = document.getElementById('f_content');
+      if (!contentEl || !contentEl.value) return;
+      if (docType === 'memo') {
+        contentEl.value = contentEl.value.replace(/รายละเอียดตามสิ่งที่ส่งมาด้วย/g, 'รายละเอียดตามเอกสารที่แนบมาพร้อมนี้');
+      } else if (docType === 'official') {
+        contentEl.value = contentEl.value.replace(/รายละเอียดตามเอกสารที่แนบมาพร้อมนี้/g, 'รายละเอียดตามสิ่งที่ส่งมาด้วย');
+      }
+    }
+
+    function onDocTypeChange(newType) {
+      document.getElementById('f_doc_type_guess').value = newType;
+      applyClosingPhraseByDocType(newType);
+      updatePreview();
+    }
+
+    function syncDocTypeRadio() {
+      const selected = document.getElementById('f_doc_type_guess').value;
+      document.querySelectorAll('input[name="docType"]').forEach(r => {
+        if (r.value === selected) r.checked = true;
+      });
+      applyClosingPhraseByDocType(selected);
+      updatePreview();
+    }
+
+    async function processInboundDocument() {
+      const fileInput = document.getElementById('inboundFile');
+      const statusText = document.getElementById('inboundStatus');
+      const rawText = document.getElementById('rawText');
+      const lmUrl = document.getElementById('lmUrl').value;
+
+      if (!fileInput.files[0]) {
+        return Swal.fire('แจ้งเตือน', 'กรุณาเลือกไฟล์หนังสือราชการที่รับเข้ามาก่อนทำการสแกนครับ', 'warning');
+      }
+
+      const file = fileInput.files[0];
+      const fileName = file.name.toLowerCase();
+      statusText.innerText = "กำลังเตรียมสแกนอ่านไฟล์...";
+      rawText.value = "";
+
+      try {
+        if (fileName.match(/\.(png|jpg|jpeg)$/)) {
+          statusText.innerText = "กำลังใช้ Tesseract OCR อ่านภาษาไทยจากรูปภาพ...";
+          const result = await Tesseract.recognize(file, 'tha+eng');
+          rawText.value = result.data.text.trim();
+          statusText.innerText = "อ่านข้อมูลจากรูปภาพสำเร็จ";
+          Swal.fire({ icon: 'success', title: 'สแกนตัวอักษรสำเร็จ!', timer: 1400, showConfirmButton: false });
+          return;
+        }
+
+        if (fileName.endsWith('.pdf')) {
+          statusText.innerText = "กำลังแปลงหน้า PDF เพื่อส่งอ่านข้อมูล...";
+          const arrayBuffer = await file.arrayBuffer();
+          const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+          let base64Images = [];
+
+          for (let i = 1; i <= pdf.numPages; i++) {
+            statusText.innerText = `กำลังแปลงหน้า PDF ${i} จาก ${pdf.numPages} หน้า...`;
+            const page = await pdf.getPage(i);
+            const viewport = page.getViewport({ scale: 1.5 });
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            canvas.height = viewport.height;
+            canvas.width = viewport.width;
+
+            await page.render({ canvasContext: context, viewport: viewport }).promise;
+            base64Images.push(canvas.toDataURL('image/png'));
+          }
+
+          let combinedText = "";
+          for (let idx = 0; idx < base64Images.length; idx++) {
+            statusText.innerText = `AI กำลังอ่านเนื้อหาหน้า ${idx + 1} จาก ${base64Images.length}...`;
+            const response = await fetch(lmUrl, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                model: "local-model",
+                messages: [
+                  {
+                    role: "user",
+                    content: [
+                      { type: "text", text: "จงสกัดข้อความทั้งหมดในหน้านี้ให้อยู่ในรูปแบบภาษาไทยที่ถูกต้อง สมบูรณ์" },
+                      { type: "image_url", image_url: { url: base64Images[idx] } }
+                    ]
+                  }
+                ],
+                temperature: 0.1
+              })
+            });
+
+            if (response.ok) {
+              const resJson = await response.json();
+              combinedText += `--- หน้า ${idx + 1} ---\n` + resJson.choices[0].message.content + "\n\n";
+            }
+          }
+
+          rawText.value = combinedText.trim();
+          statusText.innerText = "อ่านข้อความจาก PDF สำเร็จ";
+          Swal.fire({ icon: 'success', title: 'สแกน PDF สำเร็จ!', timer: 1400, showConfirmButton: false });
+        }
+      } catch (error) {
+        console.error(error);
+        statusText.innerText = "เกิดข้อผิดพลาดในการอ่านไฟล์";
+        Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถอ่านข้อความจากไฟล์ได้: ' + error.message, 'error');
+      }
+    }
+
+    async function analyzeAndSummarizePurpose() {
+      const rawText = document.getElementById('rawText').value.trim();
+      const lmUrl = document.getElementById('lmUrl').value;
+
+      if (!rawText) {
+        return Swal.fire('แจ้งเตือน', 'กรุณาสแกนหรือกรอกข้อความในขั้นตอนที่ 1 ก่อนครับ', 'warning');
+      }
+
+      const systemInstruction = `คุณคือผู้เชี่ยวชาญด้านงานสารบรรณของ สำนักงานสาธารณสุขจังหวัดสมุทรสาคร หน้าที่ของคุณคือวิเคราะห์ข้อความดิบจากหนังสือราชการรับเข้า (Inbound Document) แล้วสรุปเจตนาหลักส่งกลับมาเป็น JSON Object เท่านั้น:
+{
+  "sender": "ชื่อหน่วยงานผู้ส่งหนังสือรับเข้า",
+  "subject": "เรื่องสรุปกระชับ",
+  "purpose_summary": "สรุปเจตนาหลักที่เป็นทางการ",
+  "suggested_action": "internal_assignment หรือ response_ack",
+  "suggested_doc_type": "official หรือ memo"
+}`;
+
+      Swal.fire({
+        title: 'กำลังวิเคราะห์เจตนาหนังสือ...',
+        allowOutsideClick: false,
+        didOpen: () => { Swal.showLoading(); }
+      });
+
+      try {
+        const response = await fetch(lmUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: "local-model",
+            messages: [
+              { role: "system", content: systemInstruction },
+              { role: "user", content: `ข้อความดิบที่ต้องวิเคราะห์:\n${rawText}` }
+            ],
+            temperature: 0.1
+          })
+        });
+
+        if (!response.ok) throw new Error("ไม่สามารถเชื่อมต่อ Server ได้");
+
+        const data = await response.json();
+        let aiResult = data.choices[0].message.content.trim().replace(/```json/g, '').replace(/```/g, '').trim();
+
+        const jsonMatch = aiResult.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          const parsedData = JSON.parse(jsonMatch[0]);
+          document.getElementById('f_sender_dept').value = parsedData.sender || '';
+          document.getElementById('f_subject_summary').value = parsedData.subject || '';
+
+          if (parsedData.suggested_action) {
+            document.getElementById('f_doc_action_type').value = parsedData.suggested_action;
+            syncActionPurposeToTab3();
+          }
+          if (parsedData.suggested_doc_type) {
+            document.getElementById('f_doc_type_guess').value = parsedData.suggested_doc_type;
+            syncDocTypeRadio();
+          }
+        }
+
+        Swal.fire({ icon: 'success', title: 'วิเคราะห์เจตนาสำเร็จ!', timer: 1200, showConfirmButton: false });
+        showTab('tab2');
+      } catch (err) {
+        Swal.fire('เกิดข้อผิดพลาด', err.message, 'error');
+      }
+    }
+
+    async function runAuditAndDrafting() {
+      const lmUrl = document.getElementById('lmUrl').value;
+      const inboundRaw = document.getElementById('rawText').value.trim();
+      const subjectSummary = document.getElementById('f_subject_summary').value.trim();
+      const senderDept = document.getElementById('f_sender_dept').value.trim();
+      const actionType = document.getElementById('f_doc_action_type').value;
+      const internalData = document.getElementById('internalData').value.trim();
+      const referenceCriteria = document.getElementById('referenceCriteria').value.trim();
+      const docType = document.getElementById('f_doc_type_guess').value;
+
+      if (!inboundRaw && !subjectSummary) {
+        return Swal.fire('แจ้งเตือน', 'กรุณาระบุข้อมูลหนังสือรับเข้าก่อน (ขั้นตอนที่ 1 หรือ 2)', 'warning');
+      }
+
+      const masterSystemInstruction = `คุณคือผู้เชี่ยวชาญงานสารบรรณระดับสูงของ "สำนักงานสาธารณสุขจังหวัดสมุทรสาคร" (สสจ.สมุทรสาคร)
+หน้าที่ของคุณคือ:
+1. ทำการ Audit วิเคราะห์ความครบถ้วนและ PDPA Risk (Audit Report)
+2. ร่างหนังสือราชการในนาม "สำนักงานสาธารณสุขจังหวัดสมุทรสาคร" ตามวัตถุประสงค์ที่กำหนด:
+   - หาก action_type = "internal_assignment" ให้ตั้งค่า 'เรียน' เป็น "${DEFAULT_TARGET_UNITS}"
+   - หาก action_type = "response_ack" ให้ตั้งค่า 'เรียน' ถึงหน่วยงานต้นทาง (${senderDept || 'หน่วยงานต้นทาง'}) และเขียนเนื้อหาแจ้งรับทราบแนวทางหรือรายงานผล
+3. โครงสร้างเนื้อหาต้องแบ่งเป็น 3 ย่อหน้าอย่างเคร่งครัด และยึดตามข้อเท็จจริงที่มีในข้อมูลต้นฉบับ/ข้อมูลที่ผู้ใช้ระบุเท่านั้น ห้ามแต่งหรือเติมวิธีดำเนินการที่ไม่มีในต้นฉบับ (เช่น ห้ามเติมคำว่า "จัดประชุมคณะทำงานในพื้นที่" หรือกำหนดรูปแบบการแจ้ง/ส่งเอกสาร/ประชุมเองหากไม่ได้ระบุไว้):
+   - ย่อหน้าที่ 1: เหตุผลความจำเป็นและที่มา (อ้างอิงตามหนังสือรับเข้า/ข้อมูลที่ให้มา)
+   - ย่อหน้าที่ 2: สาระการดำเนินงานตามข้อเท็จจริงที่มีในข้อมูล โดยไม่ต้องระบุคำเรียกตำแหน่งผู้รับซ้ำซ้อน (เช่น ไม่ต้องเขียนซ้ำว่า "ผู้อำนวยการโรงพยาบาลและสาธารณสุขอำเภอ" เพราะระบุในบรรทัด "เรียน" แล้ว) และไม่ฟิกซ์วิธีดำเนินการเองหากไม่ได้ระบุไว้
+     * หากชนิดเอกสารเป็น "memo" (บันทึกข้อความ) ให้ลงท้ายย่อหน้าที่ 2 ด้วย "...รายละเอียดตามเอกสารที่แนบมาพร้อมนี้"
+     * หากชนิดเอกสารเป็น "official" (หนังสือครุฑ) ให้ลงท้ายย่อหน้าที่ 2 ด้วย "...รายละเอียดตามสิ่งที่ส่งมาด้วย"
+   - ย่อหน้าที่ 3: สรุปประโยคสั่งการ ("จึงเรียนมาเพื่อโปรดทราบและถือปฏิบัติอย่างเคร่งครัดต่อไป" หรือ "จึงเรียนมาเพื่อโปรดพิจารณาดำเนินการต่อไป")
+4. แปลงตัวเลขทั้งหมดในเนื้อหาเป็น "ตัวเลขไทย" (เช่น ๑, ๒, ๓, ๒๕๖๙) ทั้งหมด
+5. ในช่อง 'date' ห้ามใส่คำว่า "วันที่" นำหน้า ให้ระบุเฉพาะวันที่ เดือน พ.ศ. เท่านั้น (เช่น ๑๕ พฤศจิกายน พ.ศ. ๒๕๖๙)
+
+ส่งคืนผลลัพธ์เป็น JSON Object เท่านั้น:
+{
+  "audit_report": "สรุปผลการตรวจสอบจุดบกพร่อง/ความครบถ้วน/ความเสี่ยง PDPA",
+  "department": "${DEFAULT_DEPT}",
+  "doc_no": "สค ๐๐๓๒/...",
+  "date": "๑๕ พฤศจิกายน พ.ศ. ๒๕๖๙",
+  "subject": "เรื่อง...",
+  "to": "เรียน...",
+  "reference": "อ้างถึง...",
+  "attachments": "สิ่งที่ส่งมาด้วย...",
+  "content": "ย่อหน้าที่ 1...\\n\\nย่อหน้าที่ 2...\\n\\nย่อหน้าที่ 3...",
+  "sign_name": "${DEFAULT_SIGN_NAME}",
+  "sign_pos": "${DEFAULT_SIGN_POS}"
+}`;
+
+      const userPayload = `
+- หนังสือรับเข้า: ${subjectSummary} | ${inboundRaw}
+- หน่วยงานผู้ส่งรับเข้า: ${senderDept}
+- รูปแบบวัตถุประสงค์: ${actionType}
+- ข้อมูลตอบกลับ/รายละเอียดเพิ่มเติม: ${internalData || '(ไม่ได้ระบุเพิ่มเติม ให้ยึดเฉพาะข้อมูลที่มีในหนังสือรับเข้า)'}
+- เกณฑ์/ระเบียบ: ${referenceCriteria || '(ไม่ได้ระบุเพิ่มเติม)'}
+- ชนิดเอกสาร: ${docType}
+`;
+
+      Swal.fire({
+        title: 'AI กำลังตรวจสอบและร่างหนังสือ...',
+        text: 'กำลังเรียบเรียงภาษาราชการสำหรับ สสจ.สมุทรสาคร...',
+        allowOutsideClick: false,
+        didOpen: () => { Swal.showLoading(); }
+      });
+
+      try {
+        const response = await fetch(lmUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: "local-model",
+            messages: [
+              { role: "system", content: masterSystemInstruction },
+              { role: "user", content: userPayload }
+            ],
+            temperature: 0.2
+          })
+        });
+
+        if (!response.ok) throw new Error("ไม่สามารถเชื่อมต่อ Server ได้");
+
+        const data = await response.json();
+        let aiResult = data.choices[0].message.content.trim().replace(/```json/g, '').replace(/```/g, '').trim();
+
+        const jsonMatch = aiResult.match(/\{[\s\S]*\}/);
+        if (!jsonMatch) throw new Error("ผลลัพธ์ไม่อยู่ในรูปแบบ JSON");
+
+        const parsedDoc = JSON.parse(jsonMatch[0]);
+
+        document.getElementById('auditReportBox').value = parsedDoc.audit_report || 'ไม่พบปัญหาความเสี่ยง';
+        document.getElementById('f_dept').value = parsedDoc.department || DEFAULT_DEPT;
+        document.getElementById('f_no').value = parsedDoc.doc_no || 'สค ๐๐๓๓/...';
+        document.getElementById('f_date').value = (parsedDoc.date || '').replace(/^วันที่\s*/, '');
+        document.getElementById('f_subject').value = parsedDoc.subject || '-';
+        document.getElementById('f_to').value = parsedDoc.to || (actionType === 'internal_assignment' ? DEFAULT_TARGET_UNITS : senderDept);
+        document.getElementById('f_ref').value = parsedDoc.reference || '';
+        document.getElementById('f_attach').value = parsedDoc.attachments || '';
+        document.getElementById('f_content').value = parsedDoc.content || '';
+        document.getElementById('f_sign_name').value = parsedDoc.sign_name || DEFAULT_SIGN_NAME;
+        document.getElementById('f_sign_pos').value = parsedDoc.sign_pos || DEFAULT_SIGN_POS;
+
+        applyClosingPhraseByDocType(docType);
+        showTab('tab3');
+        updatePreview();
+        Swal.fire({ icon: 'success', title: 'ร่างหนังสือราชการเรียบร้อย!', timer: 1400, showConfirmButton: false });
+      } catch (err) {
+        Swal.fire('เกิดข้อผิดพลาด', err.message, 'error');
+        console.error(err);
+      }
+    }
+
+    function renderGarudaImg(sizeCm, extraStyle = "") {
+      return `
+        <img
+          id="paperGarudaImg"
+          class="garuda-icon"
+          src="${activeGarudaSrc}"
+          alt="ตราครุฑ"
+          style="width: ${sizeCm}cm !important; height: ${sizeCm}cm !important; min-width: ${sizeCm}cm !important; min-height: ${sizeCm}cm !important; ${extraStyle}"
+          onerror="if(this.src!=='${GARUDA_FALLBACK}'){this.src='${GARUDA_FALLBACK}';}"
+        >
+      `;
+    }
+
+    function renderSignatureBlock(fontStyle, includeRespect = false) {
+      return `
+        <table style="width: 100%; border-collapse: collapse; margin-top: 24pt; font-size: 16pt; ${fontStyle}">
+          <tr>
+            <td style="width: 45%;"></td>
+            <td style="width: 55%; text-align: center; vertical-align: top; ${fontStyle}">
+              ${includeRespect ? `<p style="margin: 0 0 18pt 0; text-indent: 0; text-align: center; font-size: 16pt; ${fontStyle}">ขอแสดงความนับถือ</p>` : ''}
+              <div style="height: 2.2cm;"></div>
+              <p style="margin: 0 0 4pt 0; text-indent: 0; text-align: center; font-size: 16pt; ${fontStyle}">(${document.getElementById('f_sign_name').value || ''})</p>
+              <p style="margin: 0; text-indent: 0; text-align: center; font-size: 16pt; ${fontStyle}">${document.getElementById('f_sign_pos').value || ''}</p>
+            </td>
+          </tr>
+        </table>
+      `;
+    }
+
+    function updatePreview() {
+      const checkedRadio = document.querySelector('input[name="docType"]:checked');
+      const docType = checkedRadio ? checkedRadio.value : 'memo';
+      const paper = document.getElementById('paper');
+
+      const dept = document.getElementById('f_dept').value || DEFAULT_DEPT;
+      const no = document.getElementById('f_no').value || '';
+      const rawDate = document.getElementById('f_date').value || '';
+      const cleanedDate = rawDate.replace(/^วันที่\s*/, '');
+      const subject = document.getElementById('f_subject').value || '';
+      const to = document.getElementById('f_to').value || '';
+      const ref = document.getElementById('f_ref').value || '';
+      const attach = document.getElementById('f_attach').value || '';
+      const content = document.getElementById('f_content').value || '';
+
+      const fontStyle = "font-family: 'TH Sarabun New', 'TH Sarabun PSK', Sarabun, sans-serif;";
+
+      const formattedContent = content.split('\n').map((p) => {
+        if (p.trim() === '') return '<br>';
+        return `<p style="text-indent: 2.5cm; text-align: justify; margin-top: 0; margin-bottom: 6pt; font-size: 16pt; line-height: 1.15; ${fontStyle}">${p.trim()}</p>`;
+      }).join('');
+
+      let html = '';
+
+      if (docType === 'memo') {
+        html = `
+          <div style="position: relative; margin-bottom: 12pt; ${fontStyle}">
+            <div style="position: absolute; left: 0; top: 0;">
+              ${renderGarudaImg(1.5, "margin: 0;")}
+            </div>
+
+            <div style="text-align: center; padding-top: 4px; margin-bottom: 15pt;">
+              <h1 style="font-size: 29pt; font-weight: bold; margin: 0; line-height: 1.1; ${fontStyle}">บันทึกข้อความ</h1>
+            </div>
+
+            <div style="font-size: 16pt; line-height: 1.4; color: black; ${fontStyle}">
+              <div style="margin-bottom: 3pt;">
+                <b style="font-weight: bold; ${fontStyle}">ส่วนราชการ</b>
+                <span style="padding-left: 0.8cm; ${fontStyle}">${dept}</span>
+              </div>
+
+              <table style="width: 100%; border-collapse: collapse; font-size: 16pt; margin-bottom: 3pt; ${fontStyle}">
+                <tr>
+                  <td style="width: 55%; vertical-align: bottom; padding: 0; ${fontStyle}">
+                    <b style="font-weight: bold; ${fontStyle}">ที่</b>
+                    <span style="padding-left: 0.8cm; ${fontStyle}">${no}</span>
+                  </td>
+                  <td style="width: 45%; vertical-align: bottom; padding: 0; ${fontStyle}">
+                    <b style="font-weight: bold; ${fontStyle}">วันที่</b>
+                    <span style="padding-left: 0.8cm; ${fontStyle}">${cleanedDate}</span>
+                  </td>
+                </tr>
+              </table>
+
+              <div style="margin-bottom: 3pt; ${fontStyle}">
+                <b style="font-weight: bold; ${fontStyle}">เรื่อง</b>
+                <span style="padding-left: 0.8cm; ${fontStyle}">${subject}</span>
+              </div>
+            </div>
+
+            <hr style="border: none; border-top: 1.5pt solid black; margin-top: 6pt; margin-bottom: 12pt;">
+          </div>
+
+          <div style="font-size: 16pt; line-height: 1.4; color: black; ${fontStyle}">
+            <div style="margin-bottom: 6pt; ${fontStyle}">
+              <b style="font-weight: bold; ${fontStyle}">เรียน</b>
+              <span style="padding-left: 0.8cm; ${fontStyle}">${to}</span>
+            </div>
+
+            ${ref ? `<div style="margin-bottom: 6pt; ${fontStyle}"><b style="font-weight: bold; ${fontStyle}">อ้างถึง</b><span style="padding-left: 0.8cm; ${fontStyle}">${ref}</span></div>` : ''}
+            ${attach ? `<div style="margin-bottom: 10pt; ${fontStyle}"><b style="font-weight: bold; ${fontStyle}">สิ่งที่ส่งมาด้วย</b><span style="padding-left: 0.8cm; ${fontStyle}">${attach}</span></div>` : ''}
+
+            <div style="min-height: 220px; margin-top: 12pt;">
+              ${formattedContent}
+            </div>
+
+            ${renderSignatureBlock(fontStyle, false)}
+          </div>
+        `;
+      } else if (docType === 'official') {
+        html = `
+          <div style="width: 100%; margin-bottom: 14px; ${fontStyle}">
+            ${renderGarudaImg(3.0, "margin: 0 auto;")}
+          </div>
+          <table style="width: 100%; border-collapse: collapse; font-size: 16pt; margin-bottom: 10px; ${fontStyle}">
+            <tr>
+              <td style="width: 50%; ${fontStyle}"><b style="${fontStyle}">ที่</b> ${no}</td>
+              <td style="width: 50%; text-align: right; ${fontStyle}">${dept}</td>
+            </tr>
+          </table>
+          <div style="text-align: center; font-size: 16pt; margin-bottom: 20px; ${fontStyle}">
+            ${cleanedDate}
+          </div>
+          <div style="font-size: 16pt; margin-bottom: 6px; ${fontStyle}"><b style="${fontStyle}">เรื่อง</b> <span style="padding-left: 10px;">${subject}</span></div>
+          <div style="font-size: 16pt; margin-bottom: 6px; ${fontStyle}"><b style="${fontStyle}">เรียน</b> <span style="padding-left: 10px;">${to}</span></div>
+          ${ref ? `<div style="font-size: 16pt; margin-bottom: 6px; ${fontStyle}"><b style="${fontStyle}">อ้างถึง</b> <span style="padding-left: 10px;">${ref}</span></div>` : ''}
+          ${attach ? `<div style="font-size: 16pt; margin-bottom: 12px; ${fontStyle}"><b style="${fontStyle}">สิ่งที่ส่งมาด้วย</b> <span style="padding-left: 10px;">${attach}</span></div>` : '<div style="margin-bottom: 12px;"></div>'}
+
+          <div style="font-size: 16pt; min-height: 260px; line-height: 1.15; margin-top: 15px; ${fontStyle}">
+            ${formattedContent}
+          </div>
+
+          ${renderSignatureBlock(fontStyle, true)}
+        `;
+      } else if (docType === 'order') {
+        html = `
+          <div style="width: 100%; margin-bottom: 18px; ${fontStyle}">
+            ${renderGarudaImg(3.0, "margin: 0 auto;")}
+          </div>
+          <div style="text-align: center; font-size: 18pt; font-weight: bold; margin-bottom: 5px; ${fontStyle}">
+            คำสั่ง${dept}
+          </div>
+          <div style="text-align: center; font-size: 16pt; font-weight: bold; margin-bottom: 10px; ${fontStyle}">
+            ที่ ${no}
+          </div>
+          <div style="text-align: center; font-size: 16pt; font-weight: bold; margin-bottom: 25px; ${fontStyle}">
+            เรื่อง ${subject}
+          </div>
+
+          <div style="font-size: 16pt; min-height: 280px; line-height: 1.15; ${fontStyle}">
+            ${formattedContent}
+          </div>
+
+          <div style="margin-top: 24px; text-align: left; font-size: 16pt; text-indent: 2.5cm; ${fontStyle}">
+            สั่ง ณ วันที่ ${cleanedDate}
+          </div>
+
+          ${renderSignatureBlock(fontStyle, false)}
+        `;
+      }
+
+      paper.innerHTML = html;
+      applyZoom();
+    }
+
+    function saveDraft() {
+      const draftData = {
+        docType: document.querySelector('input[name="docType"]:checked')?.value || 'memo',
+        actionType: document.getElementById('f_tab3_action_type').value,
+        dept: document.getElementById('f_dept').value,
+        no: document.getElementById('f_no').value,
+        date: document.getElementById('f_date').value,
+        subject: document.getElementById('f_subject').value,
+        to: document.getElementById('f_to').value,
+        ref: document.getElementById('f_ref').value,
+        attach: document.getElementById('f_attach').value,
+        content: document.getElementById('f_content').value,
+        sign_name: document.getElementById('f_sign_name').value,
+        sign_pos: document.getElementById('f_sign_pos').value,
+        audit_report: document.getElementById('auditReportBox').value
+      };
+      localStorage.setItem('ssj_samutsakhon_audit_draft', JSON.stringify(draftData));
+      Swal.fire({ icon: 'success', title: 'บันทึกแบบร่างเรียบร้อย!', showConfirmButton: false, timer: 1200 });
+    }
+
+    function loadDraft() {
+      const dataStr = localStorage.getItem('ssj_samutsakhon_audit_draft');
+      if (!dataStr) return Swal.fire('ไม่พบข้อมูล', 'ไม่มีไฟล์แบบร่างเดิมในระบบครับ', 'info');
+
+      const draft = JSON.parse(dataStr);
+      document.querySelectorAll('input[name="docType"]').forEach(r => {
+        if (r.value === draft.docType) r.checked = true;
+      });
+      if (draft.actionType) {
+        document.getElementById('f_tab3_action_type').value = draft.actionType;
+        document.getElementById('f_doc_action_type').value = draft.actionType;
+      }
+      document.getElementById('f_dept').value = draft.dept || DEFAULT_DEPT;
+      document.getElementById('f_no').value = draft.no || '';
+      document.getElementById('f_date').value = (draft.date || '').replace(/^วันที่\s*/, '');
+      document.getElementById('f_subject').value = draft.subject || '';
+      document.getElementById('f_to').value = draft.to || '';
+      document.getElementById('f_ref').value = draft.ref || '';
+      document.getElementById('f_attach').value = draft.attach || '';
+      document.getElementById('f_content').value = draft.content || '';
+      document.getElementById('f_sign_name').value = draft.sign_name || DEFAULT_SIGN_NAME;
+      document.getElementById('f_sign_pos').value = draft.sign_pos || DEFAULT_SIGN_POS;
+      document.getElementById('auditReportBox').value = draft.audit_report || '';
+
+      updatePreview();
+      Swal.fire({ icon: 'success', title: 'ดึงแบบร่างเดิมสำเร็จ!', showConfirmButton: false, timer: 1200 });
+    }
+
+    async function exportWord() {
+      const paperEl = document.getElementById('paper');
+      if (!paperEl) return;
+
+      const docType = document.querySelector('input[name="docType"]:checked')?.value || 'memo';
+      const clone = paperEl.cloneNode(true);
+      const imgs = clone.querySelectorAll('img');
+      const imageParts = [];
+      let imgCounter = 1;
+
+      for (let img of imgs) {
+        const src = img.getAttribute('src');
+        if (!src) continue;
+
+        try {
+          let base64Data = '';
+          let contentType = 'image/png';
+
+          if (src.startsWith('data:')) {
+            const matches = src.match(/^data:(.+?);base64,(.+)$/);
+            if (matches) {
+              contentType = matches[1];
+              base64Data = matches[2];
+            }
+          } else {
+            const liveImg = document.getElementById('paperGarudaImg') || img;
+            const canvas = document.createElement('canvas');
+            canvas.width = liveImg.naturalWidth || 300;
+            canvas.height = liveImg.naturalHeight || 300;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(liveImg, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL('image/png');
+            contentType = 'image/png';
+            base64Data = dataUrl.split(',')[1];
+          }
+
+          if (base64Data) {
+            const contentId = `image${imgCounter.toString().padStart(3, '0')}`;
+            img.src = `cid:${contentId}.png`;
+            imageParts.push({ contentId, contentType, data: base64Data });
+            imgCounter++;
+          }
+        } catch (e) {
+          console.warn('ไม่สามารถฝังรูปภาพในไฟล์ Word ได้:', e);
+        }
+
+        // สำหรับหนังสือครุฑและคำสั่งในไฟล์ Word ให้จัดกึ่งกลางผ่านย่อหน้า <p align="center"> โดยไม่กระทบหน้าเว็บ
+        if (docType === 'official' || docType === 'order') {
+          const parentDiv = img.parentElement;
+          img.style.margin = '0';
+          img.style.display = 'inline';
+          if (parentDiv) {
+            parentDiv.innerHTML = `<p align="center" style="text-align:center; text-indent:0; margin:0 0 10pt 0;">${img.outerHTML}</p>`;
+          }
+        }
+      }
+
+      const htmlContent = `
+        <html xmlns:o='urn:schemas-microsoft-com:office:office'
+              xmlns:w='urn:schemas-microsoft-com:office:word'
+              xmlns='http://www.w3.org/TR/REC-html40'>
+        <head>
+          <meta charset='utf-8'>
+          <title>หนังสือราชการ สสจ.สมุทรสาคร</title>
+          <style>
+            @page WordSection1 {
+              size: 210mm 297mm;
+              margin: 25mm 20mm 20mm 30mm;
+            }
+            div.WordSection1 { page: WordSection1; }
+            body, table, td, div, p, span, h1 {
+              font-family: 'TH Sarabun New', 'TH Sarabun PSK', sans-serif !important;
+              font-size: 16pt;
+              line-height: 1.15;
+              color: #000;
+            }
+            p { margin-top: 0; margin-bottom: 6pt; text-align: justify; text-indent: 2.5cm; }
+            table { border-collapse: collapse; width: 100%; }
+            td { vertical-align: top; }
+          </style>
+        </head>
+        <body><div class="WordSection1">${clone.innerHTML}</div></body>
+        </html>`;
+
+      const boundary = '----=_NextPart_01C9F920.8E7B2B60';
+      let mhtml = `MIME-Version: 1.0\nContent-Type: multipart/related; boundary="${boundary}"\n\n`;
+      mhtml += `--${boundary}\nContent-Type: text/html; charset="utf-8"\nContent-Location: file:///C:/document.html\n\n${htmlContent}\n\n`;
+
+      for (let imgPart of imageParts) {
+        mhtml += `--${boundary}\nContent-Type: ${imgPart.contentType}\nContent-Transfer-Encoding: base64\nContent-ID: <${imgPart.contentId}.png>\n\n`;
+        mhtml += imgPart.data.match(/.{1,76}/g).join('\n') + `\n\n`;
+      }
+      mhtml += `--${boundary}--\n`;
+
+      const blob = new Blob(['\ufeff', mhtml], { type: 'application/msword;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "หนังสือราชการ_สสจ_สมุทรสาคร.doc";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById('f_dept').value = DEFAULT_DEPT;
+    document.getElementById('f_sign_name').value = DEFAULT_SIGN_NAME;
+    document.getElementById('f_sign_pos').value = DEFAULT_SIGN_POS;
+    probeLocalGaruda();
+    updatePreview();
+  </script>
+</body>
+</html>

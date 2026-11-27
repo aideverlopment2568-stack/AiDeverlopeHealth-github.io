@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>📘 AI ผู้ช่วยร่างโครงการ | สำนักงานสาธารณสุขจังหวัดสมุทรสาคร</title>
+
+  <script src="tailwindcss.js" onerror="loadScriptFallback('https://cdn.tailwindcss.com')"></script>
+  <script src="sweetalert2.all.min.js" onerror="loadScriptFallback('https://cdn.jsdelivr.net/npm/sweetalert2@11')"></script>
+  <script>
+    function loadScriptFallback(src) {
+      const s = document.createElement('script');
+      s.src = src;
+      document.head.appendChild(s);
+    }
+  </script>
+
+  <style>
+    @font-face {
+      font-family: 'Sarabun';
+      src: local('Sarabun'), local('TH Sarabun New'), local('TH Sarabun PSK'), sans-serif;
+    }
+    body {
+      font-family: 'Sarabun', sans-serif;
+      background: linear-gradient(135deg, #f0f9ff 0%, #eef2ff 100%);
+      font-size: 16px;
+    }
+    .a4-paper {
+      background: white;
+      width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto;
+      padding: 25mm 20mm 20mm 30mm;
+      box-shadow: 0 14px 35px rgba(15, 23, 42, 0.12);
+      position: relative;
+      font-size: 18pt;
+      line-height: 1.5;
+      color: #000000;
+      border-radius: 2px;
+    }
+    .preview-container {
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 16px;
+    }
+    .preview-scaler {
+      transform: scale(0.92);
+      transform-origin: top center;
+    }
+    @media (max-width: 1280px) {
+      .preview-scaler {
+        transform: scale(0.8);
+      }
+    }
+    .form-section {
+      background: #ffffff;
+      padding: 1.5rem;
+      border-radius: 1rem;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+    }
+    .section-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.85rem;
+    }
+    .field-label {
+      display: block;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 0.35rem;
+    }
+    .input-pro {
+      width: 100%;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 0.5rem;
+      padding: 0.6rem 0.75rem;
+      font-size: 1rem;
+      color: #0f172a;
+      background-color: #ffffff;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .input-pro:focus {
+      outline: none;
+      border-color: #0284c7;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+    }
+    table.official-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      margin-bottom: 14px;
+      font-size: 18pt;
+    }
+    table.official-table th, table.official-table td {
+      border: 1px solid #000000;
+      padding: 6px 10px;
+      vertical-align: middle;
+    }
+    table.official-table th {
+      text-align: center;
+      background-color: #f8fafc;
+      font-weight: bold;
+    }
+    .pulse-text {
+      animation: pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: .45; }
+    }
+    @media print {
+      body * { visibility: hidden; }
+      #paper, #paper * { visibility: visible; }
+      #paper {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 210mm;
+        padding: 25mm 20mm 20mm 30mm;
+        box-shadow: none;
+        transform: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="p-4 md:p-6 text-slate-900">
+
+  <div class="max-w-[1600px] mx-auto flex flex-col lg:flex-row gap-6 no-print">
+
+    <!-- คอลัมน์ซ้าย: ชุดควบคุมและแก้ไข -->
+    <div class="w-full lg:w-5/12 space-y-5">
+
+      <!-- ส่วนหัวระบบ -->
+      <header class="bg-gradient-to-r from-sky-700 via-blue-700 to-indigo-800 p-5 rounded-2xl text-white shadow-lg">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <span class="inline-block text-xs font-semibold uppercase tracking-wider bg-white/15 px-3 py-1 rounded-full mb-2">
+              ฝ่ายคุณภาพและรูปแบบบริการสาธารณสุข
+            </span>
+            <h1 class="text-2xl md:text-3xl font-bold leading-tight">📘 AI ผู้ช่วยร่างโครงการสาธารณสุข</h1>
+            <p class="text-sky-100 text-base mt-1">สำนักงานสาธารณสุขจังหวัดสมุทรสาคร • ระบบร่างทีละส่วน</p>
+          </div>
+        </div>
+      </header>
+
+      <!-- 1. ป้อนข้อมูลตั้งต้น -->
+      <div class="form-section border-t-4 border-t-sky-600">
+        <h2 class="section-title text-sky-800">💡 1. ป้อนข้อมูลตั้งต้นให้ AI</h2>
+
+        <div class="mb-3">
+          <label class="field-label text-slate-600">LM Studio Server URL</label>
+          <input type="text" id="lmUrl" value="http://localhost:1234/v1/chat/completions" class="input-pro bg-slate-50">
+        </div>
+
+        <div class="mb-4">
+          <label class="field-label">รายละเอียดข้อมูลดิบของโครงการ</label>
+          <textarea id="rawInput" rows="6" class="input-pro" placeholder="ระบุชื่อโครงการ สภาพปัญหา/ข้อมูลพื้นที่ กลุ่มเป้าหมาย จำนวนคน กิจกรรม เดือนที่ดำเนินการ สถานที่ งบประมาณ รายการค่าใช้จ่าย ผู้รับผิดชอบ..."></textarea>
+        </div>
+
+        <div id="statusBox" class="hidden mb-4 p-3.5 bg-sky-50 border border-sky-200 rounded-xl text-base font-semibold text-sky-800">
+          <span id="statusText" class="pulse-text">กำลังเตรียมการ...</span>
+        </div>
+
+        <button id="btnGenerate" onclick="startGeneration()" class="w-full bg-sky-700 text-white py-3 px-4 rounded-xl font-bold shadow-md hover:bg-sky-800 transition flex justify-center items-center gap-2 text-lg">
+          ✨ เริ่มร่างโครงการ (ทีละส่วน)
+        </button>
+      </div>
+
+      <!-- 2. แก้ไขเนื้อหาโครงการ (ข้อ 1-11) -->
+      <div class="form-section border-t-4 border-t-emerald-600">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 class="section-title text-emerald-800 mb-0">✏️ 2. ตรวจสอบและแก้ไขเนื้อหา (ข้อ 1–11)</h2>
+          <button type="button" onclick="recalcBudget()" class="text-sm bg-emerald-100 text-emerald-900 px-3 py-1.5 rounded-lg font-bold hover:bg-emerald-200 transition">
+            🧮 รวมยอดงบประมาณ
+          </button>
+        </div>
+
+        <div class="space-y-3.5 max-h-80 overflow-y-auto pr-2">
+          <div>
+            <label class="field-label">ชื่อโครงการ</label>
+            <input type="text" id="edit_project_name" class="input-pro" oninput="syncFromEditor()">
+          </div>
+          <div>
+            <label class="field-label">1. หลักการและเหตุผล</label>
+            <textarea id="edit_p1_reason" rows="3" class="input-pro" oninput="syncFromEditor()"></textarea>
+          </div>
+          <div>
+            <label class="field-label">2. วัตถุประสงค์</label>
+            <textarea id="edit_p2_objective" rows="3" class="input-pro" oninput="syncFromEditor()"></textarea>
+          </div>
+          <div>
+            <label class="field-label">3. กลุ่มเป้าหมาย</label>
+            <textarea id="edit_p3_target" rows="2" class="input-pro" oninput="syncFromEditor()"></textarea>
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="field-label mb-0">4. ตารางกิจกรรม / แผนดำเนินงาน</label>
+              <button type="button" onclick="addMethodologyRow()" class="text-sm bg-sky-100 text-sky-800 px-2.5 py-1 rounded-lg font-bold hover:bg-sky-200">+ เพิ่มกิจกรรม</button>
+            </div>
+            <div id="edit_p4_rows" class="space-y-2 mt-1"></div>
+          </div>
+          <div>
+            <label class="field-label">5. ระยะเวลาดำเนินการ</label>
+            <textarea id="edit_p5_duration" rows="2" class="input-pro" oninput="syncFromEditor()"></textarea>
+          </div>
+          <div>
+            <label class="field-label">6. สถานที่ดำเนินการ</label>
+            <textarea id="edit_p6_location" rows="2" class="input-pro" oninput="syncFromEditor()"></textarea>
+          </div>
+          <div>
+            <label class="field-label">7. คำชี้แจงงบประมาณ</label>
+            <textarea id="edit_p7_budget_text" rows="2" class="input-pro" oninput="syncFromEditor()"></textarea>
+            <div class="flex items-center justify-between mt-2 mb-1">
+              <span class="text-sm font-bold text-slate-700">รายการค่าใช้จ่าย</span>
+              <button type="button" onclick="addBudgetRow()" class="text-sm bg-sky-100 text-sky-800 px-2.5 py-1 rounded-lg font-bold hover:bg-sky-200">+ เพิ่มรายการ</button>
+            </div>
+            <div id="edit_p7_rows" class="space-y-2 mt-1"></div>
+          </div>
+          <div>
+            <label class="field-label">8. ผู้รับผิดชอบ</label>
+            <textarea id="edit_p8_resp" rows="2" class="input-pro" oninput="syncFromEditor()"></textarea>
+          </div>
+          <div>
+            <label class="field-label">9. ตัวชี้วัดความสำเร็จของโครงการ</label>
+            <textarea id="edit_p9_kpi" rows="2" class="input-pro" oninput="syncFromEditor()"></textarea>
+          </div>
+          <div>
+            <label class="field-label">10. การประเมินผลโครงการ</label>
+            <textarea id="edit_p10_eval" rows="2" class="input-pro" oninput="syncFromEditor()"></textarea>
+          </div>
+          <div>
+            <label class="field-label">11. ผลที่คาดว่าจะได้รับ</label>
+            <textarea id="edit_p11_outcome" rows="2" class="input-pro" oninput="syncFromEditor()"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. แนวทางการลงชื่อ สสจ. สมุทรสาคร -->
+      <div class="form-section border-t-4 border-t-indigo-600">
+        <h2 class="section-title text-indigo-800">🖊️ 3. แนวทางการลงชื่อ (สสจ. สมุทรสาคร)</h2>
+        <p class="text-sm text-slate-600 mb-3">
+          สังกัด <strong>ฝ่ายคุณภาพและรูปแบบบริการสาธารณสุข</strong> • ผู้อนุมัติ: <strong>นายแพทย์สาธารณสุขจังหวัดสมุทรสาคร</strong>
+        </p>
+
+        <div class="space-y-3 max-h-80 overflow-y-auto pr-2">
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <label class="field-label text-indigo-900">12. ผู้เขียนโครงการ</label>
+            <input type="text" id="sign12_name" placeholder="(ชื่อ - นามสกุล)" class="input-pro mb-2" oninput="updatePreviewProgressive()">
+            <input type="text" id="sign12_pos" value="ตำแหน่ง ........................................ ฝ่ายคุณภาพและรูปแบบบริการสาธารณสุข" class="input-pro" oninput="updatePreviewProgressive()">
+          </div>
+
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <label class="field-label text-indigo-900">13. ผู้เสนอโครงการ (หัวหน้าฝ่ายคุณภาพและรูปแบบบริการสาธารณสุข)</label>
+            <input type="text" id="sign13_name" placeholder="(ชื่อ - นามสกุล)" class="input-pro mb-2" oninput="updatePreviewProgressive()">
+            <input type="text" id="sign13_pos" value="หัวหน้าฝ่ายคุณภาพและรูปแบบบริการสาธารณสุข สำนักงานสาธารณสุขจังหวัดสมุทรสาคร" class="input-pro" oninput="updatePreviewProgressive()">
+          </div>
+
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <label class="field-label text-indigo-900">14. ผู้เห็นชอบ / ผู้กลั่นกรอง (รองนายแพทย์สาธารณสุขจังหวัดสมุทรสาคร)</label>
+            <input type="text" id="sign14_name" placeholder="(ชื่อ - นามสกุล)" class="input-pro mb-2" oninput="updatePreviewProgressive()">
+            <input type="text" id="sign14_pos" value="รองนายแพทย์สาธารณสุขจังหวัดสมุทรสาคร สำนักงานสาธารณสุขจังหวัดสมุทรสาคร" class="input-pro" oninput="updatePreviewProgressive()">
+          </div>
+
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <label class="field-label text-indigo-900">15. ผู้อนุมัติโครงการ</label>
+            <input type="text" id="sign15_name" placeholder="(ชื่อ - นามสกุล นายแพทย์สาธารณสุขจังหวัดสมุทรสาคร)" class="input-pro mb-2" oninput="updatePreviewProgressive()">
+            <input type="text" id="sign15_pos" value="นายแพทย์สาธารณสุขจังหวัดสมุทรสาคร" class="input-pro" oninput="updatePreviewProgressive()">
+          </div>
+        </div>
+      </div>
+
+      <!-- ปุ่มส่งออกและพิมพ์ -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button onclick="exportWord()" class="w-full bg-indigo-700 text-white py-3 px-4 rounded-xl font-bold shadow-md text-base hover:bg-indigo-800 transition">
+          📄 ส่งออกเป็น MS Word (.doc)
+        </button>
+        <button onclick="window.print()" class="w-full bg-slate-800 text-white py-3 px-4 rounded-xl font-bold shadow-md text-base hover:bg-slate-900 transition">
+          🖨️ พิมพ์ / บันทึกเป็น PDF
+        </button>
+      </div>
+    </div>
+
+    <!-- คอลัมน์ขวา: หน้าพรีวิวเอกสาร A4 -->
+    <div class="w-full lg:w-7/12 bg-slate-300/70 rounded-2xl border border-slate-300 shadow-inner preview-container">
+      <div class="preview-scaler">
+        <div id="paper" class="a4-paper">
+          <div style="text-align: center; margin-top: 80px; color: #475569; font-size: 18pt;">
+            (กรอกข้อมูลดิบด้านซ้ายแล้วกด "เริ่มร่างโครงการ" ผลลัพธ์จะทยอยแสดงผลที่นี่...)
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    let projectData = {};
+    let isGenerating = false;
+
+    const strictRules = `
+กติกาสำคัญ:
+1. ตอบกลับเป็น JSON Object เท่านั้น ห้ามมีข้อความนำหน้า ห้ามมีคำอธิบายท้าย และห้ามใช้เครื่องหมาย \`\`\`json หรือ \`\`\`
+2. ห้ามแต่งเติมตัวเลข จำนวนคน งบประมาณ วันเวลา ชื่อบุคคล หรือเกณฑ์ชี้วัดขึ้นมาเอง หากข้อมูลดิบไม่มีให้ระบุว่า "[ระบุข้อมูลเพิ่มเติม]"
+3. ใช้ภาษาทางการ/ราชการด้านสาธารณสุขของสำนักงานสาธารณสุขจังหวัดสมุทรสาคร ที่กระชับ ชัดเจน และตรงกับข้อมูลดิบ`;
+
+    const chunks = [
+      {
+        phase: 1,
+        title: "ส่วนที่ 1: ชื่อโครงการ และหลักการและเหตุผล",
+        prompt: `${strictRules}
+สร้าง JSON สำหรับชื่อโครงการและข้อ 1 ตามข้อมูลดิบ:
+{
+  "project_name": "ชื่อโครงการตามข้อมูลดิบ",
+  "p1_reason": "เขียนย่อหน้าเดียวต่อเนื่อง (ห้ามขึ้นบรรทัดใหม่หรือแยกข้อ) เรียบเรียงความเป็นมา สภาพปัญหา/สถานการณ์ในพื้นที่ สาเหตุ และความสำคัญของโครงการตามข้อมูลดิบ"
+}`
+      },
+      {
+        phase: 2,
+        title: "ส่วนที่ 2: วัตถุประสงค์ และกลุ่มเป้าหมาย",
+        prompt: `${strictRules}
+สร้าง JSON สำหรับข้อ 2-3 ตามข้อมูลดิบ:
+{
+  "p2_objective": "เขียนแยกเป็นข้อๆ ขึ้นบรรทัดใหม่แต่ละข้อ เช่น\\n1. ...\\n2. ...",
+  "p3_target": "ระบุกลุ่มเป้าหมาย คุณสมบัติ และจำนวนตามข้อมูลดิบ (หากไม่มีจำนวนให้ระบุ [ระบุจำนวนกลุ่มเป้าหมาย])"
+}`
+      },
+      {
+        phase: 3,
+        title: "ส่วนที่ 3: วิธีการดำเนินโครงการ",
+        prompt: `${strictRules}
+สร้าง JSON สำหรับข้อ 4 ตามข้อมูลดิบ:
+{
+  "p4_months": ["เดือนที่ 1", "เดือนที่ 2", "เดือนที่ 3"],
+  "p4_methodology": [
+    {"no": "1", "activity": "ชื่อกิจกรรม/ขั้นตอน", "m1": "✓", "m2": "", "m3": "", "resp": "ผู้รับผิดชอบ"}
+  ]
+}`
+      },
+      {
+        phase: 4,
+        title: "ส่วนที่ 4: ระยะเวลา และสถานที่",
+        prompt: `${strictRules}
+สร้าง JSON สำหรับข้อ 5-6 ตามข้อมูลดิบ:
+{
+  "p5_duration": "ระบุระยะเวลาดำเนินโครงการหรือช่วงเวลาของแต่ละกิจกรรมตามข้อมูลดิบ",
+  "p6_location": "ระบุสถานที่ดำเนินโครงการตามข้อมูลดิบ"
+}`
+      },
+      {
+        phase: 5,
+        title: "ส่วนที่ 5: งบประมาณ และผู้รับผิดชอบ",
+        prompt: `${strictRules}
+สร้าง JSON สำหรับข้อ 7-8 ตามข้อมูลดิบ (ใช้เฉพาะตัวเลขและรายการที่มีในข้อมูลดิบ ห้ามสมมติราคาหรือจำนวนเงิน):
+{
+  "p7_budget_text": "ระบุแหล่งงบประมาณและวงเงินรวมตามข้อมูลดิบ",
+  "p7_budget_table": [
+    {"no": "1", "item": "รายการค่าใช้จ่าย", "qty": "0", "unit": "หน่วย", "price": "0", "total": "0"}
+  ],
+  "p8_resp": "ระบุผู้รับผิดชอบโครงการหรือคณะทำงานตามข้อมูลดิบ"
+}`
+      },
+      {
+        phase: 6,
+        title: "ส่วนที่ 6: ตัวชี้วัด การประเมินผล และผลที่คาดว่าจะได้รับ",
+        prompt: `${strictRules}
+สร้าง JSON สำหรับข้อ 9-11 ตามข้อมูลดิบ โดยแต่ละข้อให้แยกเป็นข้อๆ ขึ้นบรรทัดใหม่:
+{
+  "p9_kpi": "1. ...\\n2. ...",
+  "p10_eval": "1. ...\\n2. ...",
+  "p11_outcome": "1. ...\\n2. ..."
+}`
+      }
+    ];
+
+    async function callLMStudio(systemPrompt, userText) {
+      const lmUrl = document.getElementById('lmUrl').value.trim();
+      const payload = {
+        model: "local-model",
+        messages: [
+          { role: "system", content: "คุณคือผู้ช่วยร่างโครงการราชการของฝ่ายคุณภาพและรูปแบบบริการสาธารณสุข สำนักงานสาธารณสุขจังหวัดสมุทรสาคร " + systemPrompt },
+          { role: "user", content: `ข้อมูลดิบ:\n${userText}` }
+        ],
+        temperature: 0.1
+      };
+
+      const response = await fetch(lmUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) throw new Error("ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ AI ได้");
+
+      const data = await response.json();
+      let aiResult = (data.choices?.[0]?.message?.content || "").trim();
+      aiResult = aiResult.replace(/```json/gi, '').replace(/```/g, '').trim();
+
+      const jsonMatch = aiResult.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) throw new Error("รูปแบบผลลัพธ์จาก AI ไม่ใช่ JSON");
+
+      return JSON.parse(jsonMatch[0]);
+    }
+
+    async function startGeneration() {
+      const rawText = document.getElementById('rawInput').value.trim();
+      if (!rawText) {
+        return Swal.fire('แจ้งเตือน', 'กรุณาป้อนข้อมูลดิบของโครงการก่อนครับ', 'warning');
+      }
+      if (isGenerating) return;
+      isGenerating = true;
+
+      projectData = {
+        p4_months: ["เดือนที่ 1", "เดือนที่ 2", "เดือนที่ 3"],
+        p4_methodology: [],
+        p7_budget_table: []
+      };
+      document.getElementById('paper').innerHTML = '';
+
+      const btn = document.getElementById('btnGenerate');
+      const statusBox = document.getElementById('statusBox');
+      const statusText = document.getElementById('statusText');
+
+      btn.disabled = true;
+      btn.classList.add('opacity-50', 'cursor-not-allowed');
+      statusBox.classList.remove('hidden', 'bg-emerald-50', 'bg-rose-50', 'text-emerald-800', 'text-rose-800');
+      statusBox.classList.add('bg-sky-50', 'text-sky-800');
+      statusText.classList.add('pulse-text');
+
+      try {
+        for (const chunk of chunks) {
+          statusText.innerText = `⏳ กำลังประมวลผล ${chunk.title}...`;
+          const chunkData = await callLMStudio(chunk.prompt, rawText);
+          Object.assign(projectData, chunkData);
+          populateEditorsFromData();
+          updatePreviewProgressive();
+        }
+
+        statusText.innerText = "✅ สร้างร่างโครงการเสร็จสมบูรณ์ (กรุณาตรวจสอบตัวเลขและข้อมูลก่อนใช้งาน)";
+        statusText.classList.remove('pulse-text');
+        statusBox.classList.replace('bg-sky-50', 'bg-emerald-50');
+        statusBox.classList.replace('text-sky-800', 'text-emerald-800');
+      } catch (err) {
+        Swal.fire('ข้อผิดพลาด', err.message, 'error');
+        statusText.innerText = `❌ หยุดการทำงานเนื่องจาก: ${err.message}`;
+        statusText.classList.remove('pulse-text');
+        statusBox.classList.replace('bg-sky-50', 'bg-rose-50');
+        statusBox.classList.replace('text-sky-800', 'text-rose-800');
+      } finally {
+        isGenerating = false;
+        populateEditorsFromData();
+        updatePreviewProgressive();
+        btn.disabled = false;
+        btn.classList.remove('opacity-50', 'cursor-not-allowed');
+      }
+    }
+
+    function normalizeToString(val) {
+      if (val === undefined || val === null) return '';
+      if (typeof val === 'string') return val;
+      if (Array.isArray(val)) return val.map(v => typeof v === 'object' ? Object.values(v).join(' ') : String(v)).join('\n');
+      if (typeof val === 'object') return Object.values(val).map(v => typeof v === 'object' ? JSON.stringify(v) : String(v)).join('\n');
+      return String(val);
+    }
+
+    function populateEditorsFromData() {
+      const textFields = [
+        'project_name', 'p1_reason', 'p2_objective', 'p3_target',
+        'p5_duration', 'p6_location', 'p7_budget_text',
+        'p8_resp', 'p9_kpi', 'p10_eval', 'p11_outcome'
+      ];
+      textFields.forEach(key => {
+        const el = document.getElementById(`edit_${key}`);
+        if (el && projectData[key] !== undefined) {
+          el.value = normalizeToString(projectData[key]);
+        }
+      });
+
+      renderEditorTables();
+    }
+
+    function renderEditorTables() {
+      const mContainer = document.getElementById('edit_p4_rows');
+      const methodRows = Array.isArray(projectData.p4_methodology) ? projectData.p4_methodology : [];
+      mContainer.innerHTML = methodRows.map((row, idx) => `
+        <div class="border border-slate-200 p-2 rounded-lg bg-slate-50 space-y-1.5">
+          <div class="flex gap-1.5">
+            <input type="text" value="${escapeAttr(row.no || (idx + 1))}" placeholder="ที่" class="w-12 input-pro py-1 px-2 text-center" oninput="updateMethodField(${idx}, 'no', this.value)">
+            <input type="text" value="${escapeAttr(row.activity || '')}" placeholder="กิจกรรม" class="flex-1 input-pro py-1 px-2" oninput="updateMethodField(${idx}, 'activity', this.value)">
+            <button type="button" onclick="removeMethodologyRow(${idx})" class="text-rose-600 px-2 font-bold text-base">✕</button>
+          </div>
+          <div class="flex gap-1.5 items-center flex-wrap">
+            <span class="text-sm text-slate-600 font-semibold">เดือน 1-3:</span>
+            <input type="text" value="${escapeAttr(row.m1 || '')}" class="w-14 input-pro py-1 px-1.5 text-center" oninput="updateMethodField(${idx}, 'm1', this.value)">
+            <input type="text" value="${escapeAttr(row.m2 || '')}" class="w-14 input-pro py-1 px-1.5 text-center" oninput="updateMethodField(${idx}, 'm2', this.value)">
+            <input type="text" value="${escapeAttr(row.m3 || '')}" class="w-14 input-pro py-1 px-1.5 text-center" oninput="updateMethodField(${idx}, 'm3', this.value)">
+            <input type="text" value="${escapeAttr(row.resp || '')}" placeholder="ผู้รับผิดชอบ" class="flex-1 min-w-[140px] input-pro py-1 px-2" oninput="updateMethodField(${idx}, 'resp', this.value)">
+          </div>
+        </div>
+      `).join('');
+
+      const bContainer = document.getElementById('edit_p7_rows');
+      const budgetRows = Array.isArray(projectData.p7_budget_table) ? projectData.p7_budget_table : [];
+      bContainer.innerHTML = budgetRows.map((row, idx) => `
+        <div class="border border-slate-200 p-2 rounded-lg bg-slate-50 space-y-1.5">
+          <div class="flex gap-1.5">
+            <input type="text" value="${escapeAttr(row.no || (idx + 1))}" placeholder="ลำดับ" class="w-12 input-pro py-1 px-2 text-center" oninput="updateBudgetField(${idx}, 'no', this.value)">
+            <input type="text" value="${escapeAttr(row.item || '')}" placeholder="รายการค่าใช้จ่าย" class="flex-1 input-pro py-1 px-2" oninput="updateBudgetField(${idx}, 'item', this.value)">
+            <button type="button" onclick="removeBudgetRow(${idx})" class="text-rose-600 px-2 font-bold text-base">✕</button>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+            <input type="text" value="${escapeAttr(row.qty || '')}" placeholder="จำนวน" class="input-pro py-1 px-2 text-center" oninput="updateBudgetField(${idx}, 'qty', this.value)">
+            <input type="text" value="${escapeAttr(row.unit || '')}" placeholder="หน่วย" class="input-pro py-1 px-2 text-center" oninput="updateBudgetField(${idx}, 'unit', this.value)">
+            <input type="text" value="${escapeAttr(row.price || '')}" placeholder="ราคา/หน่วย" class="input-pro py-1 px-2 text-right" oninput="updateBudgetField(${idx}, 'price', this.value)">
+            <input type="text" value="${escapeAttr(row.total || '')}" placeholder="รวม (บาท)" class="input-pro py-1 px-2 text-right" oninput="updateBudgetField(${idx}, 'total', this.value)">
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function escapeAttr(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function updateMethodField(idx, field, value) {
+      if (!Array.isArray(projectData.p4_methodology)) projectData.p4_methodology = [];
+      projectData.p4_methodology[idx][field] = value;
+      updatePreviewProgressive();
+    }
+
+    function addMethodologyRow() {
+      if (!Array.isArray(projectData.p4_methodology)) projectData.p4_methodology = [];
+      projectData.p4_methodology.push({
+        no: String(projectData.p4_methodology.length + 1),
+        activity: '',
+        m1: '',
+        m2: '',
+        m3: '',
+        resp: ''
+      });
+      renderEditorTables();
+      updatePreviewProgressive();
+    }
+
+    function removeMethodologyRow(idx) {
+      projectData.p4_methodology.splice(idx, 1);
+      renderEditorTables();
+      updatePreviewProgressive();
+    }
+
+    function updateBudgetField(idx, field, value) {
+      if (!Array.isArray(projectData.p7_budget_table)) projectData.p7_budget_table = [];
+      projectData.p7_budget_table[idx][field] = value;
+      updatePreviewProgressive();
+    }
+
+    function addBudgetRow() {
+      if (!Array.isArray(projectData.p7_budget_table)) projectData.p7_budget_table = [];
+      projectData.p7_budget_table.push({
+        no: String(projectData.p7_budget_table.length + 1),
+        item: '',
+        qty: '',
+        unit: '',
+        price: '',
+        total: ''
+      });
+      renderEditorTables();
+      updatePreviewProgressive();
+    }
+
+    function removeBudgetRow(idx) {
+      projectData.p7_budget_table.splice(idx, 1);
+      renderEditorTables();
+      updatePreviewProgressive();
+    }
+
+    function parseNum(v) {
+      const n = parseFloat(String(v ?? '').replace(/,/g, '').trim());
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function recalcBudget() {
+      const rows = Array.isArray(projectData.p7_budget_table) ? projectData.p7_budget_table : [];
+      rows.forEach(r => {
+        const q = parseNum(r.qty);
+        const p = parseNum(r.price);
+        if (q > 0 && p > 0) {
+          r.total = (q * p).toLocaleString('th-TH', { maximumFractionDigits: 2 });
+        }
+      });
+      renderEditorTables();
+      updatePreviewProgressive();
+    }
+
+    function syncFromEditor() {
+      const textFields = [
+        'project_name', 'p1_reason', 'p2_objective', 'p3_target',
+        'p5_duration', 'p6_location', 'p7_budget_text',
+        'p8_resp', 'p9_kpi', 'p10_eval', 'p11_outcome'
+      ];
+      textFields.forEach(key => {
+        const el = document.getElementById(`edit_${key}`);
+        if (el) {
+          projectData[key] = el.value;
+        }
+      });
+      updatePreviewProgressive();
+    }
+
+    function formatContentBlock(text, { indentFirst = false } = {}) {
+      const safeText = normalizeToString(text);
+      if (!safeText.trim()) return '';
+
+      return safeText
+        .split('\n')
+        .map(line => line.trim())
+        .filter(line => line !== '')
+        .map(line => {
+          const isNumberedList = /^(\d+[\.\)]|[-•*])\s*/.test(line);
+          if (isNumberedList) {
+            return `<p style="margin-left: 1.5cm; margin-bottom: 6pt; text-align: justify; font-size: 18pt;">${escapeAttr(line)}</p>`;
+          }
+          const indentStyle = indentFirst ? 'text-indent: 2.5cm;' : 'text-indent: 1.5cm;';
+          return `<p style="${indentStyle} margin-bottom: 6pt; text-align: justify; font-size: 18pt;">${escapeAttr(line)}</p>`;
+        })
+        .join('');
+    }
+
+    function updatePreviewProgressive() {
+      const paper = document.getElementById('paper');
+      let html = '';
+
+      if (projectData.project_name) {
+        html += `<div style="text-align: center; font-weight: bold; font-size: 18pt; margin-bottom: 18px;">ชื่อโครงการ ${escapeAttr(projectData.project_name)}</div>`;
+      }
+      if (projectData.p1_reason) {
+        html += `<div style="font-weight: bold; font-size: 18pt;">1. หลักการและเหตุผล</div>${formatContentBlock(projectData.p1_reason, { indentFirst: true })}`;
+      }
+      if (projectData.p2_objective) {
+        html += `<div style="font-weight: bold; margin-top: 12px; font-size: 18pt;">2. วัตถุประสงค์</div>${formatContentBlock(projectData.p2_objective)}`;
+      }
+      if (projectData.p3_target) {
+        html += `<div style="font-weight: bold; margin-top: 12px; font-size: 18pt;">3. กลุ่มเป้าหมาย</div>${formatContentBlock(projectData.p3_target)}`;
+      }
+
+      if (Array.isArray(projectData.p4_methodology) && projectData.p4_methodology.length > 0) {
+        const mHeaders = Array.isArray(projectData.p4_months) && projectData.p4_months.length > 0
+          ? projectData.p4_months
+          : ["เดือนที่ 1", "เดือนที่ 2", "เดือนที่ 3"];
+
+        let timelineTable = `<table class="official-table" style="text-align: center;">
+          <tr>
+            <th rowspan="2" style="width: 7%;">ที่</th>
+            <th rowspan="2" style="width: 43%;">กิจกรรม / แผนดำเนินงาน</th>
+            <th colspan="${mHeaders.length}">ระยะเวลาดำเนินการ</th>
+            <th rowspan="2" style="width: 22%;">ผู้รับผิดชอบ</th>
+          </tr>
+          <tr>${mHeaders.map(m => `<th>${escapeAttr(m)}</th>`).join('')}</tr>`;
+
+        projectData.p4_methodology.forEach((row, idx) => {
+          let monthCells = '';
+          for (let i = 0; i < mHeaders.length; i++) {
+            let val = row[`m${i + 1}`] ?? '';
+            if (val === true) val = '✓';
+            else if (val === false) val = '';
+            monthCells += `<td>${escapeAttr(val)}</td>`;
+          }
+          timelineTable += `<tr>
+            <td>${escapeAttr(row.no || (idx + 1))}</td>
+            <td style="text-align: left;">${escapeAttr(row.activity || '')}</td>
+            ${monthCells}
+            <td style="text-align: left;">${escapeAttr(row.resp || '')}</td>
+          </tr>`;
+        });
+
+        timelineTable += `</table>`;
+        html += `<div style="font-weight: bold; margin-top: 12px; font-size: 18pt;">4. วิธีการดำเนินโครงการ</div>${timelineTable}`;
+      }
+
+      if (projectData.p5_duration) {
+        html += `<div style="font-weight: bold; margin-top: 12px; font-size: 18pt;">5. ระยะเวลาดำเนินการ</div>${formatContentBlock(projectData.p5_duration)}`;
+      }
+      if (projectData.p6_location) {
+        html += `<div style="font-weight: bold; margin-top: 12px; font-size: 18pt;">6. สถานที่ดำเนินการ</div>${formatContentBlock(projectData.p6_location)}`;
+      }
+
+      if (projectData.p7_budget_text || (Array.isArray(projectData.p7_budget_table) && projectData.p7_budget_table.length > 0)) {
+        let budgetTable = '';
+        if (Array.isArray(projectData.p7_budget_table) && projectData.p7_budget_table.length > 0) {
+          let sumTotal = 0;
+          budgetTable = `<table class="official-table">
+            <tr>
+              <th style="width: 8%;">ลำดับ</th>
+              <th style="width: 40%;">หมวดค่าใช้จ่าย / รายละเอียด</th>
+              <th style="width: 10%;">จำนวน</th>
+              <th style="width: 12%;">หน่วยนับ</th>
+              <th style="width: 15%;">ราคา/หน่วย</th>
+              <th style="width: 15%;">จำนวนเงินรวม</th>
+            </tr>`;
+
+          projectData.p7_budget_table.forEach((row, idx) => {
+            sumTotal += parseNum(row.total);
+            budgetTable += `<tr>
+              <td style="text-align: center;">${escapeAttr(row.no || (idx + 1))}</td>
+              <td>${escapeAttr(row.item || '')}</td>
+              <td style="text-align: center;">${escapeAttr(row.qty || '')}</td>
+              <td style="text-align: center;">${escapeAttr(row.unit || '')}</td>
+              <td style="text-align: right;">${escapeAttr(row.price || '')}</td>
+              <td style="text-align: right;">${escapeAttr(row.total || '')}</td>
+            </tr>`;
+          });
+
+          budgetTable += `<tr>
+            <td colspan="5" style="text-align: center; font-weight: bold;">รวมเป็นเงินทั้งสิ้น</td>
+            <td style="text-align: right; font-weight: bold;">${sumTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+          </tr></table>`;
+        }
+        html += `<div style="font-weight: bold; margin-top: 12px; font-size: 18pt;">7. งบประมาณ</div>${formatContentBlock(projectData.p7_budget_text)}${budgetTable}`;
+      }
+
+      if (projectData.p8_resp) {
+        html += `<div style="font-weight: bold; margin-top: 12px; font-size: 18pt;">8. ผู้รับผิดชอบ</div>${formatContentBlock(projectData.p8_resp)}`;
+      }
+      if (projectData.p9_kpi) {
+        html += `<div style="font-weight: bold; margin-top: 12px; font-size: 18pt;">9. ตัวชี้วัดความสำเร็จของโครงการ</div>${formatContentBlock(projectData.p9_kpi)}`;
+      }
+      if (projectData.p10_eval) {
+        html += `<div style="font-weight: bold; margin-top: 12px; font-size: 18pt;">10. การประเมินผลโครงการ</div>${formatContentBlock(projectData.p10_eval)}`;
+      }
+      if (projectData.p11_outcome) {
+        html += `<div style="font-weight: bold; margin-top: 12px; font-size: 18pt;">11. ผลที่คาดว่าจะได้รับ</div>${formatContentBlock(projectData.p11_outcome)}`;
+      }
+
+      if (!isGenerating && Object.keys(projectData).length > 0) {
+        const s12Name = document.getElementById('sign12_name')?.value || '(....................................................)';
+        const s12Pos = document.getElementById('sign12_pos')?.value || 'ตำแหน่ง ........................................ ฝ่ายคุณภาพและรูปแบบบริการสาธารณสุข';
+
+        const s13Name = document.getElementById('sign13_name')?.value || '(....................................................)';
+        const s13Pos = document.getElementById('sign13_pos')?.value || 'หัวหน้าฝ่ายคุณภาพและรูปแบบบริการสาธารณสุข สำนักงานสาธารณสุขจังหวัดสมุทรสาคร';
+
+        const s14Name = document.getElementById('sign14_name')?.value || '(....................................................)';
+        const s14Pos = document.getElementById('sign14_pos')?.value || 'รองนายแพทย์สาธารณสุขจังหวัดสมุทรสาคร สำนักงานสาธารณสุขจังหวัดสมุทรสาคร';
+
+        const s15Name = document.getElementById('sign15_name')?.value || '(....................................................)';
+        const s15Pos = document.getElementById('sign15_pos')?.value || 'นายแพทย์สาธารณสุขจังหวัดสมุทรสาคร';
+
+        html += `
+          <div style="width: 100%; line-height: 1.5; margin-top: 24px; font-size: 18pt;">
+
+            <div style="text-align: center; margin-bottom: 28px;">
+              <div style="font-weight: bold; margin-bottom: 14px;">ผู้เขียนโครงการ</div>
+              <p style="margin-bottom: 0;">ลงชื่อ.........................................................</p>
+              <p style="margin-bottom: 0;">${escapeAttr(s12Name)}</p>
+              <p style="margin-bottom: 0;">${escapeAttr(s12Pos)}</p>
+            </div>
+
+            <div style="text-align: center; margin-bottom: 28px;">
+              <div style="font-weight: bold; margin-bottom: 14px;">ผู้เสนอโครงการ</div>
+              <p style="margin-bottom: 0;">ลงชื่อ.........................................................</p>
+              <p style="margin-bottom: 0;">${escapeAttr(s13Name)}</p>
+              <p style="margin-bottom: 0;">${escapeAttr(s13Pos)}</p>
+            </div>
+
+            <div style="text-align: center; margin-bottom: 32px;">
+              <div style="font-weight: bold; margin-bottom: 14px;">ความเห็นผู้กลั่นกรอง / ผู้เห็นชอบ</div>
+              <p style="margin-bottom: 4px;">....................................................................................................</p>
+              <p style="margin-bottom: 16px;">....................................................................................................</p>
+              <p style="margin-bottom: 0;">ลงชื่อ.........................................................</p>
+              <p style="margin-bottom: 0;">${escapeAttr(s14Name)}</p>
+              <p style="margin-bottom: 0;">${escapeAttr(s14Pos)}</p>
+            </div>
+
+            <div style="text-align: center; margin-bottom: 36px;">
+              <div style="font-weight: bold; margin-bottom: 14px;">ผู้อนุมัติโครงการ</div>
+              <div style="display: inline-block; text-align: left; margin-bottom: 14px;">
+                <p style="margin-bottom: 4px;">(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;) อนุมัติ</p>
+                <p style="margin-bottom: 0;">(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;) ไม่อนุมัติ เนื่องจาก................................................................</p>
+              </div>
+              <p style="margin-bottom: 4px;">....................................................................................................</p>
+              <p style="margin-bottom: 16px;">....................................................................................................</p>
+              <p style="margin-bottom: 0;">ลงชื่อ.........................................................</p>
+              <p style="margin-bottom: 0;">${escapeAttr(s15Name)}</p>
+              <p style="margin-bottom: 0;">${escapeAttr(s15Pos)}</p>
+            </div>
+
+          </div>
+        `;
+      } else if (isGenerating) {
+        html += `<div style="text-align: center; color: #475569; margin-top: 24px; font-size: 18pt;" class="pulse-text">กำลังประมวลผลส่วนต่อไป...</div>`;
+      }
+
+      paper.innerHTML = html;
+    }
+
+    function exportWord() {
+      if (isGenerating) {
+        return Swal.fire('แจ้งเตือน', 'ระบบยังประมวลผลไม่เสร็จ กรุณารอสักครู่ครับ', 'warning');
+      }
+      const header = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>Export Document</title><style>@page WordSection1 {size: 210mm 297mm; margin: 25mm 20mm 20mm 30mm;} div.WordSection1 {page: WordSection1;} body {font-family: 'TH Sarabun New', 'TH Sarabun PSK', 'Sarabun', sans-serif; font-size: 18pt; line-height: 1.5;} table {border-collapse: collapse; width: 100%;} th, td {border: 1px solid #000000; padding: 6px 10px; font-size: 18pt;}</style></head><body><div class='WordSection1'>`;
+      const sourceHTML = header + document.getElementById('paper').innerHTML + "</div></body></html>";
+      const blob = new Blob(['\ufeff', sourceHTML], { type: 'application/msword' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `โครงการ_สสจ.สมุทรสาคร_${(projectData.project_name || 'ฝ่ายคุณภาพและรูปแบบบริการสาธารณสุข').replace(/[\\/:*?"<>|]/g, '_')}.doc`;
+      link.click();
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>

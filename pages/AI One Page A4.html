@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ระบบสร้าง One Page A4 (Offline Mode) - ธีมสีเขียว</title>
+
+  <script src="tailwindcss.js"></script>
+  <script src="sweetalert2.all.min.js"></script>
+  <script src="pptxgen.bundle.js"></script>
+
+  <style>
+    /* 🟢 สั่งให้ดึงฟอนต์ Sarabun ที่มีอยู่ในเครื่องคอมพิวเตอร์ระบบราชการมาใช้ได้ทันทีแม้ไม่มีเน็ต */
+    body {
+      font-family: 'Sarabun', 'TH Sarabun New', 'TH Sarabun PSK', sans-serif;
+      background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 55%, #dcfce7 100%);
+      min-height: 100vh;
+    }
+    .preview-container { position: sticky; top: 20px; }
+    canvas {
+      border: 2px solid #22c55e;
+      box-shadow: 0 12px 20px -4px rgba(21, 128, 61, 0.16);
+      background: white;
+      max-width: 100%;
+      height: auto;
+    }
+    .form-section {
+      background: #ffffff;
+      padding: 1.5rem;
+      border-radius: 0.75rem;
+      border: 1.5px solid #86efac;
+      box-shadow: 0 4px 12px rgba(22, 163, 74, 0.06);
+    }
+    .setting-group {
+      background: #f0fdf4;
+      padding: 0.75rem;
+      border-radius: 0.5rem;
+      border: 1px solid #bbf7d0;
+      margin-bottom: 0.5rem;
+    }
+  </style>
+</head>
+<body class="p-4 md:p-6 lg:p-10 text-slate-800">
+
+  <div class="max-w-7xl mx-auto">
+    <header class="mb-8 bg-gradient-to-r from-emerald-700 via-green-600 to-lime-600 text-white p-6 rounded-2xl shadow-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div>
+        <h1 class="text-2xl md:text-3xl font-bold">📝 One Page A4 (Offline Edition)</h1>
+        <p class="text-emerald-50">ขับเคลื่อน AI ด้วย LM Studio Server + ส่งออก PPTX ไปแก้ไขต่อได้</p>
+      </div>
+      <div class="flex gap-2">
+        <input type="file" id="loadProjectFile" accept=".onepage" class="hidden" onchange="loadProject(this)">
+        <button type="button" onclick="document.getElementById('loadProjectFile').click()" class="bg-lime-400 text-emerald-950 px-4 py-2 rounded-lg font-bold shadow hover:bg-lime-300 transition flex items-center gap-2">
+          📂 โหลดโปรเจกต์
+        </button>
+        <button type="button" onclick="saveProject()" class="bg-emerald-900 text-white px-4 py-2 rounded-lg font-bold shadow hover:bg-emerald-950 transition flex items-center gap-2">
+          💾 บันทึกโปรเจกต์
+        </button>
+      </div>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-10">
+
+      <div class="space-y-6">
+
+        <div class="form-section">
+          <h2 class="text-lg font-bold text-emerald-800 mb-3 flex items-center gap-2"><span>1.</span> พื้นหลังและวันที่</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-semibold text-emerald-900 mb-1">ภาพพื้นหลัง (Template เปล่า)</label>
+              <input type="file" id="templateFile" accept="image/*" class="w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-emerald-100 file:text-emerald-800 hover:file:bg-emerald-200" onchange="loadTemplate(this)">
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-emerald-900 mb-1">วันที่ประชาสัมพันธ์</label>
+              <input type="text" id="date" class="w-full border border-emerald-300 p-2 rounded-md focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="เช่น 21 มกราคม 2569" oninput="drawPreview()">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h2 class="text-lg font-bold text-emerald-800 mb-3 flex items-center gap-2"><span>2.</span> รูปภาพกิจกรรม (2-8 รูป)</h2>
+          <input type="file" id="images" accept="image/*" multiple class="w-full text-sm mb-2 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-emerald-100 file:text-emerald-800 hover:file:bg-emerald-200" onchange="loadImages(this)">
+          <p class="text-xs text-emerald-700 italic">* ระบบจะจัดเรียงตามจำนวนภาพให้สมดุลที่สุดอัตโนมัติ</p>
+        </div>
+
+        <div class="form-section space-y-4">
+          <h2 class="text-lg font-bold text-emerald-800 mb-1 flex items-center gap-2"><span>3.</span> รายละเอียดเนื้อหา</h2>
+          <div>
+            <label class="block text-sm font-semibold text-emerald-900 mb-1">หัวข้อข่าว</label>
+            <textarea id="title" rows="2" class="w-full border border-emerald-300 p-2 rounded-md focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="พิมพ์หัวข้อข่าวที่นี่..." oninput="drawPreview()"></textarea>
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-emerald-900 mb-1">รายละเอียดข่าว</label>
+            <textarea id="content" rows="6" class="w-full border border-emerald-300 p-2 rounded-md focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="เนื้อหาเชิงวิชาการ/รายงานกิจกรรม..." oninput="drawPreview()"></textarea>
+
+            <!-- ส่วนเกลาภาษาด้วย LM Studio อยู่ด้านล่างรายละเอียดข่าว พร้อมช่องกรอก Model -->
+            <div class="mt-3 p-3.5 rounded-xl bg-emerald-50 border border-emerald-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex flex-col sm:flex-row sm:items-center gap-2 flex-1">
+                <label for="lmModel" class="text-xs font-bold text-emerald-900 whitespace-nowrap">Model (LM Studio):</label>
+                <input type="text" id="lmModel" value="gemma-4-e4b-it" placeholder="พิมพ์ชื่อ Model"
+                  class="w-full sm:w-56 border border-emerald-300 bg-white px-2.5 py-1.5 rounded-lg text-sm font-semibold text-emerald-950 focus:ring-2 focus:ring-emerald-500 outline-none">
+              </div>
+              <button type="button" onclick="aiPolish()" class="text-xs sm:text-sm bg-emerald-600 text-white px-4 py-2 rounded-lg hover:bg-emerald-700 transition font-bold shadow whitespace-nowrap">
+                ✨ เกลาภาษาด้วย LM Studio
+              </button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-emerald-900 mb-1">หน่วยงาน</label>
+            <textarea id="agency" rows="2" class="w-full border border-emerald-300 p-2 rounded-md focus:ring-2 focus:ring-emerald-500 outline-none" oninput="drawPreview()">สำนักงานสาธารณสุขจังหวัดสมุทรสาคร&#10;ฝ่ายบริหารงานทั่วไป</textarea>
+          </div>
+        </div>
+
+        <details class="form-section group">
+          <summary class="text-lg font-bold text-emerald-800 mb-1 flex items-center gap-2 cursor-pointer list-none">
+            <span>4.</span> 🎨 ปรับแต่งรูปแบบ (แก้ไขขนาด, ตำแหน่ง, สี)
+            <span class="text-sm font-normal text-emerald-600 ml-auto group-open:hidden">คลิกเพื่อขยาย ▼</span>
+            <span class="text-sm font-normal text-emerald-600 ml-auto hidden group-open:block">ย่อเก็บ ▲</span>
+          </summary>
+          <div class="mt-4 space-y-2">
+
+            <div class="setting-group">
+              <div class="font-bold text-sm text-emerald-900 mb-2">หัวข้อข่าว</div>
+              <div class="grid grid-cols-3 gap-3">
+                <div><label class="text-xs text-emerald-800">ขนาดฟอนต์</label><input type="number" id="titleSize" value="48" class="w-full border border-emerald-300 rounded p-1 text-sm bg-white" oninput="drawPreview()"></div>
+                <div><label class="text-xs text-emerald-800">ตำแหน่ง (บน-ล่าง)</label><input type="range" id="titleY" min="40" max="95" value="61" class="w-full mt-2 accent-emerald-600" oninput="drawPreview()"></div>
+                <div><label class="text-xs text-emerald-800">สีข้อความ</label><input type="color" id="titleColor" value="#000000" class="w-full h-8 border border-emerald-300 rounded cursor-pointer bg-white" oninput="drawPreview()"></div>
+              </div>
+            </div>
+
+            <div class="setting-group">
+              <div class="font-bold text-sm text-emerald-900 mb-2">รายละเอียดข่าว</div>
+              <div class="grid grid-cols-3 gap-3">
+                <div><label class="text-xs text-emerald-800">ขนาดฟอนต์</label><input type="number" id="contentSize" value="32" class="w-full border border-emerald-300 rounded p-1 text-sm bg-white" oninput="drawPreview()"></div>
+                <div><label class="text-xs text-emerald-800">ตำแหน่ง (บน-ล่าง)</label><input type="range" id="contentY" min="40" max="95" value="73" class="w-full mt-2 accent-emerald-600" oninput="drawPreview()"></div>
+                <div><label class="text-xs text-emerald-800">สีข้อความ</label><input type="color" id="contentColor" value="#000000" class="w-full h-8 border border-emerald-300 rounded cursor-pointer bg-white" oninput="drawPreview()"></div>
+              </div>
+            </div>
+
+            <div class="setting-group grid grid-cols-2 gap-4">
+              <div>
+                <div class="font-bold text-sm text-emerald-900 mb-2">วันที่</div>
+                <div class="flex gap-2">
+                  <div class="w-1/2"><label class="text-xs text-emerald-800">ตำแหน่ง</label><input type="range" id="dateY" min="5" max="30" value="19" class="w-full accent-emerald-600" oninput="drawPreview()"></div>
+                  <div class="w-1/2"><label class="text-xs text-emerald-800">สี</label><input type="color" id="dateColor" value="#000000" class="w-full h-6 border border-emerald-300 rounded cursor-pointer bg-white" oninput="drawPreview()"></div>
+                </div>
+              </div>
+              <div>
+                <div class="font-bold text-sm text-emerald-900 mb-2">หน่วยงาน</div>
+                <div class="flex gap-2">
+                  <div class="w-1/2"><label class="text-xs text-emerald-800">ตำแหน่ง</label><input type="range" id="agencyY" min="70" max="99" value="94" class="w-full accent-emerald-600" oninput="drawPreview()"></div>
+                  <div class="w-1/2"><label class="text-xs text-emerald-800">สี</label><input type="color" id="agencyColor" value="#000000" class="w-full h-6 border border-emerald-300 rounded cursor-pointer bg-white" oninput="drawPreview()"></div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </details>
+
+        <div class="space-y-3 pt-2">
+          <div class="grid grid-cols-4 gap-4">
+            <button type="button" onclick="resetForm()" class="col-span-1 bg-emerald-100 text-emerald-900 border border-emerald-300 py-4 rounded-xl font-bold text-lg shadow hover:bg-emerald-200 transition flex justify-center items-center" title="ล้างข้อมูลเริ่มใหม่">
+              🔄
+            </button>
+            <button type="button" onclick="exportImage()" class="col-span-3 bg-emerald-600 text-white py-4 rounded-xl font-bold text-lg shadow-xl hover:bg-emerald-700 transition transform active:scale-95 flex justify-center items-center gap-2">
+              🖼️ ดาวน์โหลดเป็นรูปภาพพร้อมใช้งาน (PNG)
+            </button>
+          </div>
+
+          <button type="button" onclick="exportPPTX()" class="w-full bg-green-700 text-white py-4 rounded-xl font-bold text-lg shadow-xl hover:bg-green-800 transition transform active:scale-95 flex justify-center items-center gap-2">
+            📊 ส่งออกเป็น PowerPoint (.pptx) เพื่อนำไปแก้ไขต่อ
+          </button>
+        </div>
+      </div>
+
+      <div class="preview-container">
+        <div class="bg-emerald-700 text-white text-center py-2 rounded-t-lg text-sm font-medium">LIVE PREVIEW (สัดส่วน A4 จริง)</div>
+        <canvas id="canvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const LM_STUDIO_URL = "http://localhost:1234/v1/chat/completions";
+
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = 1240;
+    canvas.height = 1754;
+
+    let state = {
+      template: { img: null, base64: null },
+      activities: []
+    };
+
+    function loadTemplate(input) {
+      if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            state.template.img = img;
+            state.template.base64 = e.target.result;
+            drawPreview();
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(input.files[0]);
+      }
+    }
+
+    function loadImages(input) {
+      state.activities = [];
+      const files = Array.from(input.files).slice(0, 8);
+      let loadedCount = 0;
+      if (files.length === 0) { drawPreview(); return; }
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            state.activities.push({ img: img, base64: e.target.result });
+            loadedCount++;
+            if (loadedCount === files.length) drawPreview();
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function aiPolish() {
+      const area = document.getElementById('content');
+      const textToRefine = area.value.trim();
+      const selectedModel = document.getElementById('lmModel').value.trim() || "gemma-4-e4b-it";
+
+      if (!textToRefine) {
+        Swal.fire('แจ้งเตือน', 'กรุณาพิมพ์เนื้อหาข่าวสั้นๆ ก่อนส่งให้ AI ช่วยเกลาภาษาครับ', 'warning');
+        return;
+      }
+
+      Swal.fire({
+        title: '✨ AI กำลังเกลาภาษาราชการ...',
+        text: `Model: ${selectedModel} (LM Studio Local Server)`,
+        allowOutsideClick: false,
+        didOpen: () => { Swal.showLoading(); }
+      });
+
+      const systemInstruction = `คุณคือผู้เชี่ยวชาญด้านงานสารบรรณ พัฒนาภาษา และการประชาสัมพันธ์ของหน่วยงานราชการไทย มีหน้าที่ปรับปรุงและเกลาข้อความที่ได้รับให้กลายเป็น "ภาษาราชการ" หรือ "ภาษาทางการ" ที่มีความสละสลวย เป็นทางการ และน่าเชื่อถือ เหมาะสำหรับนำไปใส่ในเอกสารประชาสัมพันธ์หน้าเดียว (One Page)
+ข้อกำหนด:
+1. ปรับแก้เฉพาะ "ระดับภาษา" คำศัพท์ และ "รูปประโยค" ให้สละสลวยและเป็นทางการขึ้นเท่านั้น
+2. ห้ามสรุปย่อ ให้รักษาความยาวและรายละเอียดใกล้เคียงต้นฉบับ
+3. คงใจความสำคัญ ตัวเลข วันเวลา สถานที่เดิมไว้ทั้งหมด ห้ามแก้ไขความจริง
+4. ตอบกลับเฉพาะข้อความที่เกลาเสร็จแล้ว ห้ามมีคำเกริ่นนำหรือคำอธิบายเพิ่มเติม`;
+
+      const payload = {
+        model: selectedModel,
+        messages: [
+          { role: "system", content: systemInstruction },
+          { role: "user", content: textToRefine }
+        ],
+        temperature: 0.2,
+        max_tokens: 4096
+      };
+
+      try {
+        const response = await fetch(LM_STUDIO_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) throw new Error("ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ AI ได้ โปรดตรวจสอบการเปิด CORS และชื่อ Model");
+
+        const data = await response.json();
+
+        if (data.choices && data.choices.length > 0) {
+          area.value = data.choices[0].message.content.trim();
+          drawPreview();
+          Swal.fire({ icon: 'success', title: 'เสร็จสิ้น!', timer: 1500, showConfirmButton: false });
+        } else {
+          throw new Error("AI ไม่ตอบสนองข้อมูลกลับมา");
+        }
+      } catch (err) {
+        Swal.fire('เกิดข้อผิดพลาด', err.message, 'error');
+        console.error("LM Studio Error:", err);
+      }
+    }
+
+    function saveProject() {
+      const projectData = {
+        date: document.getElementById('date').value,
+        title: document.getElementById('title').value,
+        content: document.getElementById('content').value,
+        agency: document.getElementById('agency').value,
+        lmModel: document.getElementById('lmModel').value,
+        settings: {
+          titleSize: document.getElementById('titleSize').value,
+          titleY: document.getElementById('titleY').value,
+          titleColor: document.getElementById('titleColor').value,
+          contentSize: document.getElementById('contentSize').value,
+          contentY: document.getElementById('contentY').value,
+          contentColor: document.getElementById('contentColor').value,
+          dateY: document.getElementById('dateY').value,
+          dateColor: document.getElementById('dateColor').value,
+          agencyY: document.getElementById('agencyY').value,
+          agencyColor: document.getElementById('agencyColor').value
+        },
+        templateBase64: state.template.base64,
+        activitiesBase64: state.activities.map(a => a.base64)
+      };
+
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(projectData));
+      const downloadAnchorNode = document.createElement('a');
+      downloadAnchorNode.setAttribute("href", dataStr);
+      downloadAnchorNode.setAttribute("download", "MyProject.onepage");
+      document.body.appendChild(downloadAnchorNode);
+      downloadAnchorNode.click();
+      downloadAnchorNode.remove();
+
+      Swal.fire({ icon: 'success', title: 'บันทึกโปรเจกต์สำเร็จ', text: 'บันทึกข้อมูลและโครงสร้างเรียบร้อยแล้ว', timer: 2000 });
+    }
+
+    function loadProject(input) {
+      const file = input.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+
+          document.getElementById('date').value = data.date || "";
+          document.getElementById('title').value = data.title || "";
+          document.getElementById('content').value = data.content || "";
+          document.getElementById('agency').value = data.agency || "";
+          if (data.lmModel) document.getElementById('lmModel').value = data.lmModel;
+
+          if (data.settings) {
+            document.getElementById('titleSize').value = data.settings.titleSize || 48;
+            document.getElementById('titleY').value = data.settings.titleY || 61;
+            document.getElementById('titleColor').value = data.settings.titleColor || "#000000";
+
+            document.getElementById('contentSize').value = data.settings.contentSize || 32;
+            document.getElementById('contentY').value = data.settings.contentY || 73;
+            document.getElementById('contentColor').value = data.settings.contentColor || "#000000";
+
+            document.getElementById('dateY').value = data.settings.dateY || 19;
+            document.getElementById('dateColor').value = data.settings.dateColor || "#000000";
+
+            document.getElementById('agencyY').value = data.settings.agencyY || 94;
+            document.getElementById('agencyColor').value = data.settings.agencyColor || "#000000";
+          }
+
+          state = { template: { img: null, base64: null }, activities: [] };
+          let imagesToLoad = (data.templateBase64 ? 1 : 0) + (data.activitiesBase64 ? data.activitiesBase64.length : 0);
+          let loaded = 0;
+
+          const checkAllLoaded = () => { loaded++; if (loaded === imagesToLoad) drawPreview(); };
+
+          if (data.templateBase64) {
+            state.template.base64 = data.templateBase64;
+            const img = new Image();
+            img.onload = () => { state.template.img = img; checkAllLoaded(); };
+            img.src = data.templateBase64;
+          }
+
+          if (data.activitiesBase64) {
+            data.activitiesBase64.forEach(b64 => {
+              const img = new Image();
+              img.onload = () => { state.activities.push({ img: img, base64: b64 }); checkAllLoaded(); };
+              img.src = b64;
+            });
+          }
+
+          if (imagesToLoad === 0) drawPreview();
+          Swal.fire({ icon: 'success', title: 'โหลดโปรเจกต์สำเร็จ', timer: 1500, showConfirmButton: false });
+
+        } catch (err) {
+          Swal.fire('ข้อผิดพลาด', 'ไฟล์โปรเจกต์ไม่ถูกต้อง หรือชำรุด', 'error');
+        }
+      };
+      reader.readAsText(file);
+      input.value = "";
+    }
+
+    function exportPPTX() {
+      if (typeof PptxGenJS === 'undefined') {
+        return Swal.fire(
+          'ไม่พบไลบรารี PPTX',
+          'โปรดตรวจสอบว่าได้ดาวน์โหลดไฟล์ pptxgen.bundle.js มาไว้ในโฟลเดอร์เดียวกับไฟล์ HTML นี้แล้วหรือยัง',
+          'error'
+        );
+      }
+
+      if (!state.template.base64) return Swal.fire('เตือน', 'กรุณาอัปโหลดภาพพื้นหลัง Template ก่อนส่งออกไฟล์ PPTX', 'warning');
+
+      Swal.fire({
+        title: '📦 กำลังสร้างไฟล์ PowerPoint...',
+        text: 'โปรดรอสักครู่ ระบบกำลังแปลงข้อมูลเป็นวัตถุที่แก้ไขได้',
+        allowOutsideClick: false,
+        didOpen: () => { Swal.showLoading(); }
+      });
+
+      try {
+        let pptx = new PptxGenJS();
+
+        pptx.defineLayout({ name: 'A4_PORTRAIT', width: 8.27, height: 11.69 });
+        pptx.layout = 'A4_PORTRAIT';
+
+        let slide = pptx.addSlide();
+
+        slide.addImage({ data: state.template.base64, x: 0, y: 0, w: 8.27, h: 11.69 });
+
+        if (state.activities.length > 0) {
+          const areaX = 8.27 * 0.05;
+          const areaY = 11.69 * 0.22;
+          const areaW = 8.27 * 0.9;
+          const areaH = 11.69 * 0.34;
+          const count = state.activities.length;
+
+          let layout = [count];
+          if (count === 4) layout = [2, 2];
+          else if (count === 5) layout = [3, 2];
+          else if (count === 6) layout = [3, 3];
+          else if (count === 7) layout = [4, 3];
+          else if (count === 8) layout = [4, 4];
+
+          const rowH = areaH / layout.length;
+          let imgIdx = 0;
+
+          layout.forEach((cols, r) => {
+            const cellW = areaW / cols;
+            for (let c = 0; c < cols; c++) {
+              if (imgIdx < count) {
+                slide.addImage({
+                  data: state.activities[imgIdx].base64,
+                  x: areaX + (c * cellW) + 0.03,
+                  y: areaY + (r * rowH) + 0.03,
+                  w: cellW - 0.06,
+                  h: rowH - 0.06
+                });
+                imgIdx++;
+              }
+            }
+          });
+        }
+
+        const titleSize = parseInt(document.getElementById('titleSize').value) || 48;
+        const titleY = (parseInt(document.getElementById('titleY').value) || 61) / 100 * 11.69;
+        const titleColor = document.getElementById('titleColor').value.replace('#', '');
+
+        const contentSize = parseInt(document.getElementById('contentSize').value) || 32;
+        const contentY = (parseInt(document.getElementById('contentY').value) || 73) / 100 * 11.69;
+        const contentColor = document.getElementById('contentColor').value.replace('#', '');
+
+        const dateY = (parseInt(document.getElementById('dateY').value) || 19) / 100 * 11.69;
+        const dateColor = document.getElementById('dateColor').value.replace('#', '');
+
+        const agencyY = (parseInt(document.getElementById('agencyY').value) || 94) / 100 * 11.69;
+        const agencyColor = document.getElementById('agencyColor').value.replace('#', '');
+
+        slide.addText(document.getElementById('date').value, {
+          x: 8.27 * 0.05, y: dateY, w: 8.27 * 0.9, h: 0.4,
+          fontSize: 18, fontFace: 'Sarabun', color: dateColor, valign: 'middle'
+        });
+
+        slide.addText(document.getElementById('title').value, {
+          x: 8.27 * 0.05, y: titleY, w: 8.27 * 0.9, h: 1.2,
+          fontSize: Math.round(titleSize * 0.65), fontFace: 'Sarabun', bold: true, color: titleColor, valign: 'top'
+        });
+
+        slide.addText(document.getElementById('content').value, {
+          x: 8.27 * 0.05, y: contentY, w: 8.27 * 0.9, h: 3.5,
+          fontSize: Math.round(contentSize * 0.65), fontFace: 'Sarabun', color: contentColor, valign: 'top'
+        });
+
+        slide.addText(document.getElementById('agency').value, {
+          x: 8.27 * 0.05, y: agencyY, w: 8.27 * 0.9, h: 0.8,
+          fontSize: 16, fontFace: 'Sarabun', bold: true, color: agencyColor, align: 'right', valign: 'top'
+        });
+
+        pptx.writeFile({ fileName: 'OnePage_PR_' + new Date().getTime() + '.pptx' })
+          .then(() => {
+            Swal.fire({ icon: 'success', title: 'ส่งออกไฟล์ PPTX สำเร็จ!', text: 'คุณสามารถเปิดและแก้ไขข้อความใน PowerPoint ได้ทันที', timer: 2000 });
+          })
+          .catch(err => {
+            Swal.fire('เกิดข้อผิดพลาดในการบันทึกไฟล์', err.message, 'error');
+          });
+
+      } catch (err) {
+        Swal.fire('เกิดข้อผิดพลาดในการสร้างสไลด์', err.message, 'error');
+        console.error(err);
+      }
+    }
+
+    function exportImage() {
+      if (!state.template.base64) return Swal.fire('เตือน', 'กรุณาอัปโหลด Template ก่อนดาวน์โหลด', 'warning');
+      const link = document.createElement('a');
+      link.download = 'OnePage_PR_' + new Date().getTime() + '.png';
+      link.href = canvas.toDataURL('image/png', 1.0);
+      link.click();
+    }
+
+    function resetForm() {
+      Swal.fire({
+        title: 'เริ่มใหม่?', text: "ข้อมูลที่พิมพ์ไว้จะหายไปทั้งหมด", icon: 'warning',
+        showCancelButton: true, confirmButtonText: 'ใช่, เริ่มใหม่', cancelButtonText: 'ยกเลิก'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          document.getElementById('templateFile').value = '';
+          document.getElementById('images').value = '';
+          document.getElementById('date').value = '';
+          document.getElementById('title').value = '';
+          document.getElementById('content').value = '';
+          state = { template: { img: null, base64: null }, activities: [] };
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          drawPreview();
+        }
+      });
+    }
+
+    function drawPreview() {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      if (state.template.img) ctx.drawImage(state.template.img, 0, 0, canvas.width, canvas.height);
+
+      if (state.activities.length > 0) {
+        const areaX = canvas.width * 0.05, areaY = canvas.height * 0.22;
+        const areaW = canvas.width * 0.9, areaH = canvas.height * 0.34;
+        const count = state.activities.length;
+
+        let layout = [count];
+        if (count === 4) layout = [2, 2];
+        else if (count === 5) layout = [3, 2];
+        else if (count === 6) layout = [3, 3];
+        else if (count === 7) layout = [4, 3];
+        else if (count === 8) layout = [4, 4];
+
+        const rowH = areaH / layout.length;
+        let imgIdx = 0;
+
+        layout.forEach((cols, r) => {
+          const cellW = areaW / cols;
+          for (let c = 0; c < cols; c++) {
+            if (imgIdx < count) {
+              ctx.drawImage(state.activities[imgIdx].img, areaX + (c * cellW) + 5, areaY + (r * rowH) + 5, cellW - 10, rowH - 10);
+              imgIdx++;
+            }
+          }
+        });
+      }
+
+      const titleSize = parseInt(document.getElementById('titleSize').value) || 48;
+      const titleY = parseInt(document.getElementById('titleY').value) || 61;
+      const titleColor = document.getElementById('titleColor').value;
+
+      const contentSize = parseInt(document.getElementById('contentSize').value) || 32;
+      const contentY = parseInt(document.getElementById('contentY').value) || 73;
+      const contentColor = document.getElementById('contentColor').value;
+
+      const dateY = parseInt(document.getElementById('dateY').value) || 19;
+      const dateColor = document.getElementById('dateColor').value;
+
+      const agencyY = parseInt(document.getElementById('agencyY').value) || 94;
+      const agencyColor = document.getElementById('agencyColor').value;
+
+      ctx.fillStyle = dateColor;
+      ctx.font = "30px Sarabun";
+      ctx.fillText(document.getElementById('date').value, canvas.width * 0.05, canvas.height * (dateY / 100));
+
+      ctx.fillStyle = titleColor;
+      ctx.font = `bold ${titleSize}px Sarabun`;
+      wrapText(ctx, document.getElementById('title').value, canvas.width * 0.05, canvas.height * (titleY / 100), canvas.width * 0.9, titleSize * 1.25);
+
+      ctx.fillStyle = contentColor;
+      ctx.font = `${contentSize}px Sarabun`;
+      wrapText(ctx, document.getElementById('content').value, canvas.width * 0.05, canvas.height * (contentY / 100), canvas.width * 0.9, contentSize * 1.4);
+
+      ctx.fillStyle = agencyColor;
+      ctx.textAlign = "right";
+      ctx.font = "bold 28px Sarabun";
+      const agencyLines = document.getElementById('agency').value.split('\n');
+      agencyLines.forEach((line, i) => ctx.fillText(line, canvas.width * 0.95, (canvas.height * (agencyY / 100)) + (i * 35)));
+      ctx.textAlign = "left";
+    }
+
+    function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+      if (!text) return;
+      const lines = text.split('\n');
+      lines.forEach(lineText => {
+        const words = lineText.split('');
+        let line = '';
+        for (let n = 0; n < words.length; n++) {
+          let testLine = line + words[n];
+          if (ctx.measureText(testLine).width > maxWidth && n > 0) {
+            ctx.fillText(line, x, y);
+            line = words[n];
+            y += lineHeight;
+          } else { line = testLine; }
+        }
+        ctx.fillText(line, x, y);
+        y += lineHeight;
+      });
+    }
+
+    document.fonts.ready.then(() => drawPreview());
+  </script>
+</body>
+</html>

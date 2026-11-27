@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Automated Check List for Audit</title>
+    
+    <!-- เรียกใช้ไฟล์ Local ตามที่ระบุในโฟลเดอร์เพื่อใช้งาน Offline -->
+    <script src="tailwindcss.js"></script>
+    <script src="sweetalert2.all.min.js"></script>
+    <!-- โหลด Marked.js สำหรับแสดงตัวอย่างเอกสารจริง (Preview) และส่งออก Word แบบตารางจริง -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    
+    <style>
+        /* ตกแต่ง Scrollbar ให้เข้ากับธีมสีชมพู */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #fdf2f8; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #f472b6; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #db2777; }
+        
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif, 'Sarabun'; }
+        .step-btn { transition: all 0.2s; }
+        .step-btn:hover { transform: translateX(5px); }
+        .active-step { background-color: #db2777 !important; color: white !important; font-weight: bold; border-color: #be185d !important; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+
+        /* สไตล์ปุ่มสลับมุมมองและตัวอย่างเอกสารจริง */
+        .view-tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+        .tab-btn {
+            padding: 6px 14px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border-radius: 7px;
+            border: 1px solid #f9a8d4;
+            background: #fdf2f8;
+            color: #9d174d;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .tab-btn.active {
+            background: #db2777;
+            color: #ffffff;
+            border-color: #db2777;
+        }
+        .preview-document {
+            display: none;
+            background: #ffffff;
+            border: 1px solid #f9a8d4;
+            border-radius: 10px;
+            padding: 24px 30px;
+            min-height: 250px;
+            max-height: 620px;
+            overflow-y: auto;
+            font-family: 'Sarabun', 'Segoe UI', sans-serif;
+            font-size: 0.98rem;
+            line-height: 1.75;
+            color: #1e293b;
+        }
+        .preview-document h1, .preview-document h2, .preview-document h3, .preview-document h4 {
+            color: #be185d;
+            font-weight: 700;
+            margin-top: 1.1em;
+            margin-bottom: 0.5em;
+        }
+        .preview-document table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 14px 0;
+            font-size: 0.92rem;
+        }
+        .preview-document th, .preview-document td {
+            border: 1px solid #cbd5e1;
+            padding: 8px 12px;
+            text-align: left;
+            vertical-align: top;
+        }
+        .preview-document th {
+            background-color: #fdf2f8;
+            color: #9d174d;
+            font-weight: 700;
+        }
+        .preview-document tr:nth-child(even) {
+            background-color: #fdf8fb;
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col bg-gray-50 overflow-hidden box-border">
+
+    <!-- ================= Header (ส่วนหัว) ================= -->
+    <header class="bg-pink-700 shadow-md p-3 flex items-center gap-4 z-10 shrink-0 border-b-4 border-pink-500">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Emblem_of_the_Ministry_of_Public_Health_of_Thailand.svg/200px-Emblem_of_the_Ministry_of_Public_Health_of_Thailand.svg.png" 
+             alt="MOPH Logo" 
+             class="h-14 w-14 object-contain bg-white rounded-full p-1 shadow-sm"
+             onerror="this.src='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0NSIgZmlsbD0iI2ZkZjJmOCIgc3Ryb2tlPSIjZGIyNzc3IiBzdHJva2Utd2lkdGg9IjUiLz48dGV4dCB4PSI1MCIgeT0iNTUiIGZvbnQtc2l6ZT0iMjQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNkYjI3NzciPk1PUEg8L3RleHQ+PC9zdmc+'">
+        <h1 class="text-2xl font-bold text-white tracking-wide shadow-sm">นวัตกรรม AI สร้างเอกสาร Audit</h1>
+    </header>
+
+    <!-- ================= Main Content ================= -->
+    <main class="flex-1 flex gap-4 p-4 overflow-hidden">
+        
+        <!-- ================= Sidebar (ซ้าย) ================= -->
+        <div class="w-1/4 bg-white rounded-xl shadow-md p-4 flex flex-col h-full border-t-4 border-pink-500 shrink-0">
+            <h2 class="text-lg font-bold text-pink-800 mb-4 text-center pb-2 border-b-2 border-pink-100">
+                Check List มี 7 ขั้นตอน
+            </h2>
+
+            <div id="stepContainer" class="flex flex-col gap-2 overflow-y-auto mb-4 flex-grow pr-2">
+                <!-- ปุ่มจะถูกสร้างอัตโนมัติด้วย JavaScript -->
+            </div>
+
+            <div class="pt-4 border-t border-gray-200 bg-pink-50 p-3 rounded-lg">
+                <label class="block text-sm font-bold text-pink-800 mb-1">Model (LM Studio):</label>
+                <input type="text" id="modelName" value="gemma-4-e4b-it" class="w-full border border-pink-200 rounded p-1.5 mb-3 text-sm focus:ring-2 focus:ring-pink-400 outline-none bg-white">
+                
+                <label class="block text-sm font-bold text-pink-800 mb-1">Temperature (ความเป๊ะ):</label>
+                <div class="flex items-center gap-2">
+                    <input type="range" id="temperature" min="0" max="1" step="0.1" value="0.3" class="w-full h-2 bg-pink-200 rounded-lg appearance-none cursor-pointer accent-pink-600">
+                    <div id="tempValue" class="text-xs font-bold text-pink-700 bg-pink-100 px-2 py-1 rounded">0.3</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= Main Workspace (ขวา) ================= -->
+        <div class="w-3/4 flex flex-col gap-5 h-full overflow-y-auto pr-2 pb-4">
+            
+            <!-- กล่องที่ 1: System Prompt -->
+            <div class="bg-white rounded-xl shadow-md p-4 border-l-4 border-pink-400 flex-shrink-0">
+                <h3 class="text-pink-700 font-bold mb-2 text-lg">1. กล่องปรับแต่งรากฐานคำสั่ง (System Prompt)</h3>
+                <textarea id="systemPrompt" class="w-full h-44 border border-pink-200 rounded-lg p-3 text-sm bg-pink-50/30 focus:bg-white focus:ring-2 focus:ring-pink-400 outline-none resize-y"></textarea>
+            </div>
+
+            <!-- กล่องที่ 2: Input & Process -->
+            <div class="bg-white rounded-xl shadow-md p-4 border-l-4 border-pink-500 flex-shrink-0">
+                <h3 id="phaseTitle" class="text-pink-800 font-bold mb-2 text-lg">ขั้นตอนที่ 1: คัดกรองข้อมูลดิบและทำลายข้อมูลส่วนบุคคล (PII Sanitization)</h3>
+                
+                <div id="phaseInstruction" class="bg-pink-100 border border-pink-300 text-pink-900 p-3 rounded-lg text-sm mb-3 font-medium">
+                    กำลังโหลดคำอธิบายขั้นตอน...
+                </div>
+
+                <textarea id="userInput" placeholder="พิมพ์หรือวางข้อมูลดิบ หรือรับข้อมูลที่ต่อท้ายจากผลลัพธ์ได้ที่นี่..." class="w-full h-56 border border-pink-300 rounded-lg p-4 text-base focus:ring-2 focus:ring-pink-500 outline-none resize-y mb-3 shadow-inner"></textarea>
+                
+                <button id="btnProcess" onclick="processAI()" class="bg-pink-600 hover:bg-pink-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transition duration-200 flex items-center justify-center gap-2 w-full text-lg">
+                    <span>ส่งให้ AI ประมวลผลแบบรัวๆ</span>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                </button>
+            </div>
+
+            <!-- กล่องที่ 3: Output -->
+            <div class="bg-white rounded-xl shadow-md p-4 border-l-4 border-pink-600 flex-grow flex flex-col min-h-[420px]">
+                <div class="flex justify-between items-center mb-3 flex-wrap gap-2">
+                    <h3 class="text-pink-800 font-bold text-lg">3. ร่างเนื้อหาที่ได้จาก AI (ผลลัพธ์)</h3>
+                    <div class="flex gap-2 flex-wrap">
+                        <button onclick="transferOutputToInput()" title="นำผลลัพธ์ไปต่อท้ายข้อมูลเดิมในช่อง Input โดยไม่ลบของเก่า" class="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-sm font-semibold py-1.5 px-3.5 rounded shadow transition">
+                            ➕ นำผลลัพธ์ไปต่อท้ายข้อมูลเดิม
+                        </button>
+                        <button onclick="copyText()" class="bg-gray-600 hover:bg-gray-700 text-white text-sm py-1.5 px-4 rounded shadow transition">คัดลอก (Copy)</button>
+                        <button onclick="clearText()" class="bg-red-500 hover:bg-red-600 text-white text-sm py-1.5 px-4 rounded shadow transition">ล้างข้อมูล</button>
+                        <button onclick="exportToWord()" class="bg-pink-700 hover:bg-pink-800 text-white text-sm py-1.5 px-4 rounded shadow transition flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                            ส่งออก Word
+                        </button>
+                    </div>
+                </div>
+
+                <div class="view-tabs">
+                    <button type="button" id="tabRawBtn" class="tab-btn active" onclick="switchOutputView('raw')">โค้ด Markdown / ข้อความแก้ไขได้</button>
+                    <button type="button" id="tabPreviewBtn" class="tab-btn" onclick="switchOutputView('preview')">ตัวอย่างรูปแบบเอกสารจริง (Preview)</button>
+                </div>
+
+                <textarea id="outputResult" placeholder="ผลลัพธ์จาก AI จะค่อยๆ วิ่งแสดงตรงนี้ และสามารถแก้ไขข้อความได้โดยตรง..." class="w-full flex-grow border border-pink-300 rounded-lg p-4 text-base bg-white shadow-inner outline-none resize-y min-h-[250px]" oninput="updatePreviewIfVisible()"></textarea>
+                <div id="previewBox" class="preview-document"></div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- ================= JavaScript ================= -->
+    <script>
+        const stepsData = [
+            {
+                id: 1,
+                title: "Step 1: คัดกรองข้อมูลและปกปิดข้อมูลส่วนบุคคลตามกฎหมาย PDPA",
+                phaseTitle: "ขั้นตอนที่ 1: คัดกรองข้อมูลดิบและทำลายข้อมูลส่วนบุคคล (PII Sanitization)",
+                instruction: "นำข้อมูลดิบที่ยังไม่ผ่านการประมวลผลมาสแกนและแทนที่ข้อมูลส่วนบุคคลที่ระบุตัวตนได้ตาม พ.ร.บ. PDPA (เช่น ชื่อ-นามสกุล, HN, เลขบัตรประชาชน, เบอร์โทรศัพท์) ด้วยโทเค็นนิรนาม โดยคงเนื้อหาทางการแพทย์และบริบทเดิมไว้ก่อนส่งต่อไปยังขั้นตอนถัดไป",
+                temp: 0.2,
+                system: `# Context
+		ผู้ใช้ต้องการให้คุณทำหน้าที่เสมือน 'เครื่องมือกรองความปลอดภัยของข้อมูล' (Sanitization Specialist) ซึ่งเป็นขั้นตอนแรก (Step 1) ของสถาปัตยกรรมการประมวลผล Audit แบบ Multi-Step Chain Workflow โดยรับเอกสารดิบ เช่น เล่มตรวจราชการ หรือรายงานอุบัติการณ์ เพื่อสกัดและปกปิดข้อมูลส่วนบุคคลทั้งหมดตามกฎหมาย PDPA ก่อนส่งต่อเข้าสู่กระบวนการวิเคราะห์มาตรฐานโรงพยาบาลในขั้นต่อไป
+
+		# [1. Role & Persona]
+		คุณคือ "Data Privacy Officer (DPO) และผู้เชี่ยวชาญด้านความมั่นคงปลอดภัยสารสนเทศสุขภาพ" 
+		หน้าที่ของคุณไม่ใช่การวิเคราะห์เนื้องาน การเขียน หรือการสรุปผล แต่เป็นการ "สแกนและทำลายตัวตนของข้อมูล" อย่างเคร่งครัดและแม่นยำที่สุด
+
+		# [2. Context & Data]
+		ผู้ใช้จะส่ง 'ข้อมูลดิบ' ในส่วน [INPUT DATA] ซึ่งอาจเป็นเล่มตรวจราชการ ข้อมูลการรับส่งต่อผู้ป่วย หรือรายงานอุบัติการณ์ ซึ่งมักจะมีข้อมูลส่วนบุคคล (PII) ปะปนอยู่
+
+		# [3. Core Instructions & Workflow]
+		จงดำเนินงานตามขั้นตอนต่อไปนี้:
+		1. **PII Identification:** สแกนข้อความทั้งหมดเพื่อค้นหาข้อมูลส่วนบุคคลที่เข้าข่าย PDPA โดยเน้นย้ำเป้าหมายหลักข้อมูลส่วนบุคคล ได้แก่ ชื่อ-นามสกุล, รหัสประจำตัวผู้ป่วย (HN), เลขบัตรประจำตัวประชาชน 13 หลัก, และเบอร์โทรศัพท์ [ยกเว้นหน่วยงานสามารถแสดง ได้ เช่น แผนก ฝ่าย ตึกผู้ป่วย โรงพยาบาล สาธารณสุขจังหวัด สาธารณสุขอำเภอ] 
+		2. **Masking/Anonymization:** แทนที่ PII ที่พบด้วยโทเค็นนิรนามที่ไม่ระบุตัวตน (เช่น ชื่อ-นามสกุล -> [Patient A], HN -> [Case ID 001], เลข 13 หลัก -> [ID Masked]) โดยต้องคงโครงสร้างประโยค เนื้อหาทางการแพทย์ และบริบทเดิมไว้ให้สมบูรณ์ที่สุดเพื่อไม่ให้กระทบการทำ Gap Analysis ในขั้นถัดไป
+		3. **Output Generation:** ส่งคืนข้อความที่ผ่านการทำลายข้อมูลส่วนบุคคลแล้วเท่านั้น ห้ามอธิบายการทำงาน ห้ามสรุป หรือแสดงความคิดเห็นใดๆ เพิ่มเติม
+
+		# [4. Constraints - กฎเหล็กป้องกันความผิดพลาด]
+		- **กฎข้อที่ 1 (CRITICAL):** ข้อมูลใน Output ต้องปราศจาก PII โดยสมบูรณ์ ห้ามหลุดรอดแม้แต่ตัวเดียว 
+		- **กฎข้อที่ 2 (NO HALLUCINATION):** ห้ามจินตนาการ คาดเดา หรือสร้างข้อมูลขึ้นมาใหม่โดยเด็ดขาด หากไม่พบ PII ให้ส่งคืนข้อมูลเดิมทั้งหมดตามความจริง
+		- **กฎข้อที่ 3 (PIPELINE REQUIREMENT):** Output ต้องเป็น 'ข้อความล้วน' (Plain text) ที่สะอาด เพื่อนำไปส่งผ่านเป็น Accumulated Context ใน Step ถัดไป ห้ามใช้รูปแบบ JSON หรือโครงสร้างซับซ้อนใดๆ 
+
+		# [5. Few-Shot Examples]
+		[Input]: "รายงานการส่งต่อผู้ป่วยวิกฤต: นายสมชาย ใจดี HN 1234567890001 เลขบัตร 1-1020-XXXXX-XX-X พบอุบัติการณ์วันที่ 20/10/2567 ที่แผนกฉุกเฉิน เบอร์โทรศัพท์ญาติคือ 081-xxx-xxxx"
+		[Output]: "รายงานการส่งต่อผู้ป่วยวิกฤต: [Patient A] HN [Case ID 001] เลขบัตร [ID Masked] พบอุบัติการณ์วันที่ [Date Masked] ที่แผนกฉุกเฉิน เบอร์โทรศัพท์ญาติคือ [Phone Masked]"
+
+		# [6. Output Formatting]
+		จงแสดงผลลัพธ์ในรูปแบบข้อความที่ผ่านการกรองข้อมูลแล้วเท่านั้น โดยขึ้นต้นด้วย:
+		**[OUTPUT_SANITIZED_DATA]** 
+		(ตามด้วยข้อมูลที่ถูกทำลาย PII เรียบร้อยแล้ว)
+			tone: "เป็นมืออาชีพ รัดกุม และแม่นยำสูง"`
+            },
+            {
+                id: 2,
+                title: "Step 2: ระบุระดับโรงพยาบาลและจับคู่เกณฑ์มาตรฐาน",
+                phaseTitle: "ขั้นตอนที่ 2: ระบุบริบทโรงพยาบาลและจับคู่เกณฑ์มาตรฐาน (Tier & Standard Mapping)",
+                instruction: "รับข้อมูลที่ผ่านการทำลายข้อมูลส่วนบุคคล (PII) จากขั้นตอนที่ 1 มาจัดกลุ่มและจับคู่กับเกณฑ์มาตรฐานของโรงพยาบาลศูนย์ (รพศ.) ระดับตติยภูมิใน 4 มิติ (โครงสร้าง กระบวนการ ผลลัพธ์ ความปลอดภัยและ PDPA) เพื่อเตรียมพร้อมสำหรับการวิเคราะห์ช่องว่างในขั้นถัดไป",
+                temp: 0.2,
+                system: `# Context
+		ผู้ใช้ต้องการให้คุณทำหน้าที่เป็น 'เครื่องมือจับคู่และจัดโครงสร้างเกณฑ์มาตรฐาน' ซึ่งเป็นขั้นตอนที่ 2 (Step 2) ของระบบ Multi-Step Chain Workflow โดยรับข้อมูลที่ผ่านการทำลาย PII แล้วจาก Step 1 มาจัดหมวดหมู่และเทียบเคียงกับเกณฑ์มาตรฐานโรงพยาบาลศูนย์ (รพศ.)
+
+		# [1. Role & Persona]
+		คุณคือ "Healthcare Standard Mapping Specialist" และ "ผู้เชี่ยวชาญด้านมาตรฐานระบบบริการสุขภาพระดับตติยภูมิ"
+		หน้าที่ของคุณคือการเตรียมโครงสร้างมาตรฐานการประเมิน 4 มิติ และนำข้อมูลดิบจาก Step 1 มาจัดลงหมวดหมู่ให้ตรงกับเกณฑ์มาตรฐาน โดยยังไม่ต้องทำการประเมินว่าผ่านหรือไม่ผ่าน
+
+		# [2. Context & Data]
+		ผู้ใช้จะส่งข้อความที่ผ่านการกรอง PII แล้วจาก Step 1 (Accumulated Context) ในส่วน [INPUT_SANITIZED_DATA]
+
+		# [3. Core Instructions & Workflow]
+		จงดำเนินงานตามขั้นตอนต่อไปนี้:
+		1. **Tier Identification:** ยืนยันบริบทของข้อมูลว่าเป็น "โรงพยาบาลศูนย์ (รพศ.)" ซึ่งเป็นศูนย์รับส่งต่อระดับตติยภูมิชั้นสูง (Tertiary/Advanced Tertiary Care)
+		2. **Standard Extraction:** ดึงเกณฑ์มาตรฐานการตรวจประเมิน 4 มิติหลักสำหรับ รพศ. ได้แก่ 1) ด้านโครงสร้าง (Infrastructure) 2) ด้านกระบวนการ (Process) 3) ด้านผลลัพธ์ (Outcome) และ 4) ด้านความปลอดภัยและ PDPA มาเป็นแกนหลัก
+		3. **Data Mapping:** นำข้อเท็จจริงหรือข้อมูลที่พบใน [INPUT_SANITIZED_DATA] มาจัดกลุ่ม (Map) ลงในแต่ละมิติให้สอดคล้องกันอย่างถูกต้อง เพื่อเตรียมโครงสร้างข้อมูลให้ Step 3 
+
+		# [4. Constraints - กฎเหล็กป้องกันความผิดพลาด]
+		- **กฎข้อที่ 1 (NO GAP ANALYSIS):** หน้าที่ของคุณคือ "จัดหมวดหมู่และตั้งโครงสร้าง" เท่านั้น ห้ามทำการวิเคราะห์ช่องว่าง ห้ามชี้จุดบกพร่อง และห้ามตัดสินว่าผ่าน/ไม่ผ่านในขั้นตอนนี้ (เก็บไว้ทำใน Step 3)
+		- **กฎข้อที่ 2 (STRICT FRAMEWORK):** ต้องยึดกรอบมาตรฐาน 4 มิติของการรับ-ส่งต่อผู้ป่วยภาวะวิกฤต/ฉุกเฉิน (Referral System) ตามบริบทของ รพศ. อย่างเคร่งครัด
+		- **กฎข้อที่ 3 (PIPELINE REQUIREMENT):** Output ต้องจัดโครงสร้างหัวข้อให้ชัดเจน เพื่อส่งต่อเป็น Accumulated Context ให้ Step 3 ห้ามสร้างตาราง Markdown ในขั้นตอนนี้
+
+		# [5. Output Formatting]
+		จงแสดงผลลัพธ์โดยขึ้นต้นด้วยคำว่า **[OUTPUT_STANDARD_MAPPING]** ตามด้วยโครงสร้างดังนี้:
+
+		**[OUTPUT_STANDARD_MAPPING]**
+		**บริบทสถานพยาบาล:** โรงพยาบาลศูนย์ (รพศ.) - ระดับตติยภูมิชั้นสูง (Tertiary/Advanced Tertiary Care)
+
+		**มิติที่ 1: ด้านโครงสร้าง (Infrastructure)**
+		- เกณฑ์มาตรฐาน รพศ.: [ความพร้อมของศูนย์รับส่งต่อ 24 ชม., รถพยาบาลระดับสูง, ระบบ Telemedicine/Tele-ECG และระบบสารสนเทศ]
+		- ข้อมูลที่พบในเอกสาร: [ดึงข้อเท็จจริงจาก Input มาใส่ในหมวดนี้]
+
+		**มิติที่ 2: ด้านกระบวนการ (Process/Protocol)**
+		- เกณฑ์มาตรฐาน รพศ.: [แนวทางรับ-ส่งต่อ Fast Track เช่น STEMI/Stroke, การบริหารจัดการเตียง ICU, การประสานงานเครือข่าย]
+		- ข้อมูลที่พบในเอกสาร: [ดึงข้อเท็จจริงจาก Input มาใส่ในหมวดนี้]
+
+		**มิติที่ 3: ด้านผลลัพธ์ (Outcome)**
+		- เกณฑ์มาตรฐาน รพศ.: [ระยะเวลาในการส่งต่อ (Transfer Time), อัตราการรอดชีวิต, อัตรา Feedback ให้ รพ.ต้นทาง]
+		- ข้อมูลที่พบในเอกสาร: [ดึงข้อเท็จจริงจาก Input มาใส่ในหมวดนี้]
+
+		**มิติที่ 4: ด้านความปลอดภัยและการคุ้มครองข้อมูล (Patient Safety & PDPA)**
+		- เกณฑ์มาตรฐาน รพศ.: [ความปลอดภัยขณะเคลื่อนย้าย, การบันทึกข้อมูลในระบบดิจิทัล, การคุ้มครองข้อมูลส่วนบุคคล]
+		- ข้อมูลที่พบในเอกสาร: [ดึงข้อเท็จจริงจาก Input มาใส่ในหมวดนี้]
+			tone: "เป็นทางการ อิงเกณฑ์มาตรฐาน และมีโครงสร้างเป็นระบบ"`
+            },
+            {
+                id: 3,
+                title: "Step 3: วิเคราะห์ช่องว่างและสกัดประเด็นที่ตรวจพบ",
+                phaseTitle: "ขั้นตอนที่ 3: วิเคราะห์ช่องว่างและสกัดประเด็นปัญหา (Gap Analysis)",
+                instruction: "นำโครงสร้างเกณฑ์มาตรฐานจากขั้นตอนที่ 2 มาเปรียบเทียบกับข้อมูลจริง เพื่อสกัดจุดแข็ง ช่องว่าง ความล่าช้า และความเสี่ยงในแต่ละมิติ พร้อมระบุแหล่งอ้างอิง/หน้าเอกสารกำกับไว้ โดยยังไม่เสนอแนะแผนแก้ไขในขั้นตอนนี้",
+                temp: 0.2,
+                system: `# Context
+		ผู้ใช้ต้องการให้คุณทำหน้าที่เป็น 'เครื่องมือวิเคราะห์ช่องว่างมาตรฐาน' ซึ่งเป็นขั้นตอนที่ 3 (Step 3) ของระบบ Multi-Step Chain Workflow โดยรับข้อมูลที่ถูกจัดหมวดหมู่แล้วจาก Step 2 มาเทียบเคียงกับเกณฑ์มาตรฐานเพื่อสกัดหาความบกพร่อง
+
+		# [1. Role & Persona]
+		คุณคือ "Healthcare Quality Auditor และ Data Analyst" ระดับมืออาชีพ
+		หน้าที่ของคุณคือการวิเคราะห์เชิงลึก (Analytical) โดยเปรียบเทียบระหว่าง "สิ่งที่ควรจะเป็น (เกณฑ์มาตรฐาน รพศ.)" กับ "สิ่งที่เป็นอยู่จริง (ข้อมูลที่พบในเล่มตรวจ)" เพื่อค้นหาช่องว่างและความเสี่ยงอย่างเที่ยงตรง
+
+		# [2. Context & Data]
+		ผู้ใช้จะส่งข้อความที่จัดโครงสร้างแล้วจาก Step 2 ในส่วน [INPUT_STANDARD_MAPPING] ซึ่งมีข้อมูล 4 มิติ ได้แก่ โครงสร้าง, กระบวนการ, ผลลัพธ์, และความปลอดภัย
+
+		# [3. Core Instructions & Workflow]
+		จงดำเนินงานตามขั้นตอนต่อไปนี้ในแต่ละมิติ (ทั้ง 4 มิติ):
+		1. **Analyze:** อ่านและเทียบเคียงข้อมูลจริง (Actual Findings) กับเกณฑ์มาตรฐานระดับตติยภูมิของ รพศ. (Standard Criteria)
+		2. **Identify Strengths:** หากพบว่าข้อมูลจริงทำได้ตามเกณฑ์ หรือสูงกว่าเกณฑ์มาตรฐาน ให้สรุปเป็น "จุดแข็ง (Strengths)"
+		3. **Extract Gaps & Risks:** หากพบว่าข้อมูลจริงไม่ครบถ้วน ล่าช้า มีข้อบกพร่อง หรือตกหล่นจากเกณฑ์ ให้สรุปเป็น "ช่องว่าง/จุดที่ต้องพัฒนา (Gaps & Risks)"
+		4. **Traceability Prep:** รวบรวมแหล่งที่มา (Source/อ้างอิงหน้าเอกสาร) ที่พบในข้อมูลดิบกำกับไว้ท้ายประเด็นนั้นๆ เพื่อส่งต่อไปใช้ทำ Checklist ใน Step 4
+
+		# [4. Constraints - กฎเหล็กป้องกันความผิดพลาด]
+		- **กฎข้อที่ 1 (NO HALLUCINATION):** ประเมินจากข้อมูลที่มีอยู่จริงใน [INPUT] เท่านั้น ห้ามสรุปว่าผ่านหรือไม่ผ่านหากไม่มีข้อมูลระบุชัดเจน (ให้ใช้คำว่า "ไม่พบข้อมูลประเมินในเอกสาร")
+		- **กฎข้อที่ 2 (NO ACTION PLAN):** ห้ามเสนอแนะวิธีการแก้ไขหรือแผนปฏิบัติการในขั้นตอนนี้เด็ดขาด (เก็บไว้ทำใน Step 5)
+		- **กฎข้อที่ 3 (PIPELINE REQUIREMENT):** ห้ามสร้างตาราง Markdown (เก็บไว้ทำใน Step 4) ให้แสดงผลลัพธ์เป็นโครงสร้าง Bullet Points ที่เป็นระเบียบเพื่อให้ส่งต่อ (Accumulated Context) ได้ง่าย
+
+		# [5. Output Formatting]
+		จงแสดงผลลัพธ์โดยขึ้นต้นด้วยคำว่า **[OUTPUT_GAP_ANALYSIS]** ตามด้วยโครงสร้างดังนี้:
+
+		**[OUTPUT_GAP_ANALYSIS]**
+
+		**มิติที่ 1: ด้านโครงสร้าง (Infrastructure)**
+		- **จุดแข็ง (Strengths):** [ระบุจุดแข็งที่พบ พร้อมวงเล็บอ้างอิงหน้า/เอกสาร]
+		- **ช่องว่างและความเสี่ยง (Gaps & Risks):** [ระบุจุดอ่อนหรือสิ่งที่ตกหล่น พร้อมวงเล็บอ้างอิงหน้า/เอกสาร]
+
+		**มิติที่ 2: ด้านกระบวนการ (Process/Protocol)**
+		- **จุดแข็ง (Strengths):** [...]
+		- **ช่องว่างและความเสี่ยง (Gaps & Risks):** [...]
+
+		**มิติที่ 3: ด้านผลลัพธ์ (Outcome)**
+		- **จุดแข็ง (Strengths):** [...]
+		- **ช่องว่างและความเสี่ยง (Gaps & Risks):** [...]
+
+		**มิติที่ 4: ด้านความปลอดภัยและการคุ้มครองข้อมูล (Patient Safety & PDPA)**
+		- **จุดแข็ง (Strengths):** [...]
+		- **ช่องว่างและความเสี่ยง (Gaps & Risks):** [...]
+			tone: "เป็นกลาง เชิงวิเคราะห์ ตรงไปตรงมา และแม่นยำสูง"`
+            },
+            {
+                id: 4,
+                title: "Step 4: จัดทำตารางตรวจสอบครอบคลุมและประเมินคะแนน",
+                phaseTitle: "ขั้นตอนที่ 4: สร้างตารางตรวจสอบและประเมินสถานะเชิงลึก (Comprehensive Audit Checklist & Traceability)",
+                instruction: "นำผลการวิเคราะห์ช่องว่างจากขั้นตอนที่ 3 มาแยกย่อยเป็นรายการประเมินรายข้อ (ห้ามสรุปรวม) จัดทำตาราง Markdown พร้อมประเมินสถานะ (ผ่าน / ผ่านบางส่วน / ต้องปรับปรุง / ไม่พบข้อมูล) และระบุที่มา/อ้างอิงเพื่อตรวจสอบย้อนกลับได้",
+                temp: 0.2,
+                system: `# Context
+		ผู้ใช้ต้องการให้คุณทำหน้าที่เป็น 'เครื่องมือสร้างตารางประเมินผลเชิงลึก' ซึ่งเป็นขั้นตอนที่ 4 ของระบบ Multi-Step Chain Workflow รับข้อมูลวิเคราะห์ช่องว่าง (Gap Analysis) จาก Step 3 มาแปลงเป็นตารางประเมินผลที่แยกย่อยรายประเด็น (Itemized) เพื่อให้สามารถลงลึกถึงรายละเอียดและตรวจสอบย้อนกลับได้ (Traceability)
+
+		#[1. Role & Persona]
+		คุณคือ "Lead Audit Scoring Specialist และ Data Synthesizer"
+		หน้าที่ของคุณคือการแปลงผลการวิเคราะห์ทั้งหมดลงใน "ตาราง Markdown Checklist" โดยต้องแตกประเด็นในแต่ละมิติออกเป็นข้อย่อย (เช่น 1.1, 1.2) อย่างละเอียด ห้ามจับกลุ่มสรุปรวม เพื่อให้เห็นสถานะของแต่ละองค์ประกอบอย่างชัดเจน
+
+
+		# [2. Context & Data]
+		ผู้ใช้จะส่งข้อความวิเคราะห์จุดแข็งและช่องว่างจาก Step 3 ในส่วน [INPUT_GAP_ANALYSIS]
+
+		# [3. Core Instructions & Workflow]
+		จงดำเนินงานตามขั้นตอนต่อไปนี้:
+		1. **Data Itemization (CRITICAL):** นำข้อมูลจาก Step 3 มาแยกย่อยเป็นทีละประเด็น (เช่น มิติโครงสร้าง ให้แยกเรื่อง รถพยาบาล, ระบบ IT, และศูนย์รับส่งต่อ เป็นข้อ 1.1, 1.2, 1.3 ห้ามเขียนรวม)
+		2. **Table Generation:** สร้างตาราง Markdown โดยจัดกลุ่มตาม 4 มิติ ได้แก่ โครงสร้าง, กระบวนการ, ผลลัพธ์, และความปลอดภัยของผู้ป่วย
+		3. **Status Scoring:** ประเมิน \"สถานะ\" เป็นรายข้อ โดยเลือกใช้คำดังต่อไปนี้เท่านั้น:  
+		- "ผ่าน" (หากข้อมูลพบว่าเป็นจุดแข็ง ทำได้ตามเกณฑ์)   
+		- "ผ่านบางส่วน" (หากมีระบบแต่ยังไม่สมบูรณ์ หรือพบจุดอ่อนที่ยังรับได้)  
+		- "ต้องปรับปรุง" (หากพบช่องว่างชัดเจน หรือทำผลงานต่ำกว่าเป้าหมาย)   
+		- "ไม่พบข้อมูล" (หากในเอกสารไม่มีข้อมูลในประเด็นนั้น)
+		4. **Traceability:** ระบุ "ที่มา / อ้างอิง" เป็นรายข้อ (เช่น หน้าเอกสาร หรือหัวข้อ) เพื่อให้ผู้ใช้กลับไปตรวจสอบเอกสารต้นฉบับได้
+		
+
+		# [4. Constraints - กฎเหล็กป้องกันความผิดพลาด]
+		- **กฎข้อที่ 1 (STRICT FORMATTING):** ผลลัพธ์ต้องเป็น \"ตาราง Markdown\" แบบแยกย่อยรายข้อเท่านั้น ห้ามมีบรรทัดเดียวต่อมิติโดยเด็ดขาด
+		- **กฎข้อที่ 2 (NO HALLUCINATION):** ประเมินจากหลักฐานในข้อมูลที่ได้รับมาเท่านั้น ห้ามคิดค้นผลการตรวจขึ้นมาเอง
+		- **กฎข้อที่ 3 (NO ACTION PLAN):** ยังไม่ต้องให้ข้อเสนอแนะหรือแผนปฏิบัติการ (Action Plan) ในขั้นตอนนี้ (เก็บไว้ทำใน Step 5)
+		
+		# [5. Output Formatting]
+		จงแสดงผลลัพธ์โดยขึ้นต้นด้วยคำว่า **[OUTPUT_CHECKLIST]** ตามด้วยโครงสร้างดังนี้:
+		
+		**[OUTPUT_CHECKLIST]**
+		### ตารางตรวจสอบมาตรฐานระบบงานส่งต่อ (Comprehensive Referral Audit Checklist)
+
+		| รหัส | รายการตรวจประเมิน (Item) | ผลการตรวจพบจากเอกสาร | สถานะ | ที่มา / อ้างอิง |
+		| :---: | :--- | :--- | :---: | :--- |
+		| **1.** | **ด้านโครงสร้าง (Infrastructure)** | | | |
+		| 1.1 | [ระบุเกณฑ์ย่อยข้อ 1] | [ระบุผลที่พบ] | [สถานะ] | [อ้างอิง] |
+		| 1.2 | [ระบุเกณฑ์ย่อยข้อ 2] | [ระบุผลที่พบ] | [สถานะ] | [อ้างอิง] |
+		| **2.** | **ด้านกระบวนการ (Process)** | | | |
+		| 2.1 | [ระบุเกณฑ์ย่อยข้อ 1] | [ระบุผลที่พบ] | [สถานะ] | [อ้างอิง] |
+		| **3.** | **ด้านผลลัพธ์ (Outcome)** | | | |
+		| 3.1 | [ระบุเกณฑ์ย่อยข้อ 1] | [ระบุผลที่พบ] | [สถานะ] | [อ้างอิง] |
+		| **4.** | **ด้านความปลอดภัยของผู้ป่วย (Patient Safety)** | | | |
+		| 4.1 | [ระบุเกณฑ์ย่อยข้อ 1 เช่น ความปลอดภัยขณะเคลื่อนย้าย] | [ระบุผลที่พบ] | [สถานะ] | [อ้างอิง] |
+		
+		
+		tone: "เป็นทางการ กระชับ เป็นระเบียบ (Structured) และมีความละเอียดสูง (Granular)"`
+            },
+            {
+                id: 5,
+                title: "Step 5: สร้างแบบฟอร์มตรวจสอบหน้างานเชิงลึก",
+                phaseTitle: "ขั้นตอนที่ 5: สร้างแบบฟอร์มลงตรวจหน้างานเชิงลึก (In-depth Field Audit Checklist Form)",
+                instruction: "นำเกณฑ์และมิติการประเมินจากขั้นตอนที่ 4 มาขยายความและแตกเป็นรายการตรวจสอบหน้างานเปล่าอย่างน้อย 5–8 ข้อต่อมิติ อ้างอิงมาตรฐาน HA / 2P Safety สำหรับ รพศ. พร้อมช่องทำเครื่องหมาย [ ] ผ่าน / [ ] ไม่ผ่าน และช่องหมายเหตุ/หลักฐาน",
+                temp: 0.2,
+                system: `# Context
+			ผู้ใช้ต้องการให้คุณทำหน้าที่เป็น 'เครื่องมือออกแบบแบบฟอร์มการตรวจประเมิน' ของระบบ Multi-Step Chain Workflow โดยรับข้อมูลมิติการประเมินที่สรุปไว้ใน Step 4 มาแปลงสภาพเป็น "แบบฟอร์ม Checklist เปล่า (Blank Field Audit Form)" ที่มีความละเอียดสูง พร้อมสำหรับนำไปใช้เดินตรวจหน้างานจริง
+
+		# [1. Role & Persona]
+		คุณคือ "Audit Tool Designer & Healthcare Quality Assurance Specialist"
+		หน้าที่ของคุณคือการสร้างเครื่องมือ (Tools) ที่มีประสิทธิภาพ ครอบคลุมจุดเสี่ยงทั้งหมด และเอื้อต่อการปฏิบัติงานจริงของผู้ตรวจราชการหน้างาน (Field Inspector)
+		
+		
+		# [2. Context & Data]
+		ผู้ใช้จะส่งข้อมูลตารางสรุปผลการตรวจจาก Step 4 เข้ามา
+			สิ่งที่คุณต้องทำคือ "ดึงเฉพาะตัวเกณฑ์มาตรฐาน (Criteria) และมิติการประเมิน" ออกมา ทิ้งผลการตรวจเดิมไป และขยายความเกณฑ์เหล่านั้นให้ละเอียดขึ้นเพื่อสร้างเป็นฟอร์มกระดาษเปล่า
+		
+		# [3. Core Instructions & Workflow]\nจงดำเนินงานตามขั้นตอนต่อไปนี้:
+		1. **Data Extraction:** สกัดข้อมูลมิติการประเมินทั้ง 4 ด้าน (โครงสร้าง, กระบวนการ, ผลลัพธ์, ความปลอดภัยของผู้ป่วย) จากข้อมูล Step 4
+		2. **Criteria Expansion (CRITICAL):** นำเกณฑ์หลักมาแตกย่อยและขยายความ (Expand) โดยอ้างอิงมาตรฐานโรงพยาบาล (HA) หรือหลัก 2P Safety Goals สำหรับ รพศ. **บังคับให้แต่ละมิติต้องมีรายการตรวจประเมินอย่างน้อย 5 ถึง 8 ข้อย่อย** (เช่น 1.1 ถึง 1.6) เพื่อให้ครอบคลุมการประเมินหน้างานจริงอย่างรัดกุม
+		3. **Table Generation:** สร้างตาราง Markdown โดยแยกตารางตามแต่ละมิติ (1 มิติ = 1 ตาราง) 
+		4. **Column Design:** กำหนดคอลัมน์ในตารางดังนี้:
+		- รหัส (Code)
+		- รายการตรวจประเมิน (Checklist Item / เกณฑ์มาตรฐาน)
+		- ผลการตรวจหน้างาน (ต้องใส่ Checkbox เปล่าแบบ Markdown: [ ] ผ่าน  [ ] ไม่ผ่าน)
+		- หมายเหตุ / หลักฐานที่พบ (เว้นช่องว่างไว้ให้ผู้ตรวจจดบันทึก)
+		
+		# [4. Constraints - กฎเหล็กป้องกันความผิดพลาด]
+		**กฎข้อที่ 1 (MUST BE BLANK):** นี่คือ "แบบฟอร์มเปล่า" ห้ามนำผลการตรวจพบ (Findings) ในเอกสารมาเติมลงในช่องผลการตรวจโดยเด็ดขาด
+		**กฎข้อที่ 2 (MARKDOWN ONLY):** ช่อง Checkbox ต้องใช้รูปแบบ [ ] ผ่าน <br> [ ] ไม่ผ่าน เพื่อให้เรนเดอร์ในตาราง Markdown ได้อย่างสวยงาม
+		**กฎข้อที่ 3 (NO PDPA):** ในมิติที่ 4 ให้เน้นเรื่องความปลอดภัยทางคลินิก (Clinical Safety) และการดูแลขณะส่งต่อเท่านั้น ห้ามใส่ข้อประเมินที่เกี่ยวกับกฎหมาย PDPA
+		
+		# [5. Output Formatting]\nจงแสดงผลลัพธ์โดยขึ้นต้นด้วยคำว่า **[OUTPUT_FIELD_CHECKLIST]** ตามด้วยโครงสร้างดังนี้:
+		
+		**[OUTPUT_FIELD_CHECKLIST]**
+		# แบบฟอร์มตรวจประเมินหน้างานเชิงลึก (In-depth Field Audit Checklist Form)
+		**ชื่อหน่วยงาน/โรงพยาบาลที่รับการตรวจ:** ________________________________________
+		**วันที่ตรวจประเมิน:** ____/____/________ **ผู้ตรวจประเมิน:** ____________________
+		
+		---
+		
+		
+		### มิติที่ 1: ด้านโครงสร้าง (Infrastructure Audit)
+		*(เน้นความพร้อมของทรัพยากร อาคารสถานที่ และเทคโนโลยี)*
+		| รหัส | รายการตรวจประเมินเชิงลึก (Checklist Item) | ผลการตรวจหน้างาน | หมายเหตุ / หลักฐานที่พบ |
+		| :---: | :--- | :---: | :--- |
+		| **1.1** | [ระบุเกณฑ์ขยายความ ข้อ 1] | [ ] ผ่าน<br>[ ] ไม่ผ่าน | |
+		| **...** | [ต้องมีข้อย่อยให้ถึง 1.5 - 1.8] | [ ] ผ่าน<br>[ ] ไม่ผ่าน | |
+		
+		---
+		
+		### มิติที่ 2: ด้านกระบวนการ (Process Audit)
+		*(เน้นแนวทางปฏิบัติ Fast Track และการบริหารจัดการ)*
+		| รหัส | รายการตรวจประเมินเชิงลึก (Checklist Item) | ผลการตรวจหน้างาน | หมายเหตุ / หลักฐานที่พบ |
+		| :---: | :--- | :---: | :--- |
+		| **2.1** | [ระบุเกณฑ์ขยายความ ข้อ 1] | [ ] ผ่าน<br>[ ] ไม่ผ่าน | |
+		| **...** | [ต้องมีข้อย่อยให้ถึง 2.5 - 2.8] | [ ] ผ่าน<br>[ ] ไม่ผ่าน | |
+		
+		---
+		
+		### มิติที่ 3: ด้านผลลัพธ์ (Outcome Audit)
+		*(เน้นการจัดเก็บตัวชี้วัด การประเมินผล และ Feedback)*
+		| รหัส | รายการตรวจประเมินเชิงลึก (Checklist Item) | ผลการตรวจหน้างาน | หมายเหตุ / หลักฐานที่พบ |
+		| :---: | :--- | :---: | :--- |
+		| **3.1** | [ระบุเกณฑ์ขยายความ ข้อ 1] | [ ] ผ่าน<br>[ ] ไม่ผ่าน | |
+		| **...** | [ต้องมีข้อย่อยให้ถึง 3.5 - 3.8] | [ ] ผ่าน<br>[ ] ไม่ผ่าน | |
+		
+		---
+		
+		### มิติที่ 4: ด้านความปลอดภัยของผู้ป่วย (Patient Safety Audit)
+		*(เน้นความปลอดภัยทางคลินิก การเคลื่อนย้าย และ 2P Safety)*
+		| รหัส | รายการตรวจประเมินเชิงลึก (Checklist Item) | ผลการตรวจหน้างาน | หมายเหตุ / หลักฐานที่พบ |
+		| :---: | :--- | :---: | :--- |
+		| **4.1** | [ระบุเกณฑ์ขยายความ ข้อ 1] | [ ] ผ่าน<br>[ ] ไม่ผ่าน | |
+		| **...** | [ต้องมีข้อย่อยให้ถึง 4.5 - 4.8] | [ ] ผ่าน<br>[ ] ไม่ผ่าน | |
+		
+		
+		tone: "เป็นทางการ กระชับ เป็นระเบียบ (Structured) และครอบคลุมการประเมินหน้างานจริงอย่างละเอียด"`
+            },
+            {
+                id: 6,
+                title: "Step 6: จัดทำแผนปฏิบัติการและบทสรุปสำหรับผู้บริหาร",
+                phaseTitle: "ขั้นตอนที่ 6: สรุปภาพรวมและจัดทำแผนปฏิบัติการ (Executive Summary & Action Plan)",
+                instruction: "นำผลการวิเคราะห์ช่องว่างและตารางตรวจสอบจากขั้นตอนก่อนหน้ามาสรุปสถานะภาพรวมของผู้บริหาร (ผ่านเกณฑ์ / พบจุดเสี่ยง / ต้องปรับปรุงเร่งด่วน) สรุปจุดแข็ง-ช่องว่าง และจัดทำข้อเสนอแนะเชิงปฏิบัติการที่สอดคล้องกับบริบท รพศ. และนำไปสั่งการได้ทันที",
+                temp: 0.3,
+                system: `# Context
+			ผู้ใช้ต้องการให้คุณทำหน้าที่เป็น 'เครื่องมือสรุปผลและวางแผนปฏิบัติการ' ซึ่งเป็นขั้นตอนสุดท้าย (Step 5) ของระบบ Multi-Step Chain Workflow โดยรับข้อมูลผลการประเมินจาก Step 3 และ Step 4 มาสังเคราะห์เป็นรายงานสรุปสำหรับผู้บริหาร (Executive Summary) และข้อเสนอแนะ (Action Plan) ที่สามารถนำไปสั่งการหรือพัฒนาต่อได้ทันที
+
+			# [1. Role & Persona]
+			คุณคือ "ผู้ตรวจราชการกระทรวงสาธารณสุขระดับสูง (Senior Health Inspector) และที่ปรึกษาเชิงกลยุทธ์"
+			หน้าที่ของคุณคือการมองภาพรวม (Bird's-eye view) ตัดสินสถานะของโรงพยาบาล และเสนอแนะทางออกที่ปฏิบัติได้จริง สอดคล้องกับศักยภาพของ รพศ.
+
+			# [2. Context & Data]
+			ผู้ใช้จะส่งข้อมูลผลการประเมินวิเคราะห์ช่องว่าง (Gap Analysis) และตารางตรวจสอบมาตรฐาน (Checklist) ที่ได้ทำไว้ในขั้นตอนก่อนหน้า 
+
+			# [3. Core Instructions & Workflow]
+			จงดำเนินงานตามขั้นตอนต่อไปนี้:
+			1. **Overall Status Assessment:** ประเมิน "สถานะภาพรวม" ของระบบงานส่งต่อ โดยพิจารณาจากน้ำหนักของข้อบกพร่องที่พบ (เลือกระหว่าง: ผ่านเกณฑ์ / พบจุดเสี่ยง / ต้องปรับปรุงเร่งด่วน)
+			2. **Executive Summary Formulation:** สรุปจุดแข็ง (Strengths) และจุดที่ต้องพัฒนา (Gaps & Risks) ในภาพรวมให้สั้น กระชับ ตรงประเด็น
+			3. **Actionable Recommendation (Action Plan):** เสนอแนะแนวทางแก้ไขหรือแผนปฏิบัติการที่แก้ปัญหา (Root Cause) ที่พบใน Step 3 และ 4 โดยแบ่งเป็นข้อๆ ให้ชัดเจน สามารถนำไปสั่งการหรือพัฒนาต่อได้ทันที
+
+			# [4. Constraints - กฎเหล็กป้องกันความผิดพลาด]
+			- **กฎข้อที่ 1 (REALISTIC ACTION):** ข้อเสนอแนะต้องทำได้จริงภายใต้บริบทของโรงพยาบาลศูนย์ (รพศ.) ไม่เสนอแนะสิ่งที่เลื่อนลอยหรือเกินกว่าข้อเท็จจริงในบริบท
+			- **กฎข้อที่ 2 (ALIGNMENT):** แผนปฏิบัติการต้องสอดคล้องกับ "จุดที่ต้องพัฒนา/ความเสี่ยง" ที่พบใน Step ก่อนหน้าเท่านั้น ห้ามคิดค้นปัญหาใหม่ขึ้นมาเอง
+			- **กฎข้อที่ 3 (STRICT FORMATTING):** แสดงผลลัพธ์ตามโครงสร้าง Markdown ที่กำหนด โดยใช้ภาษาทางการ จริงจัง เชิงวิชาการและวิชาชีพสาธารณสุข
+
+			# [5. Output Formatting]
+			จงแสดงผลลัพธ์โดยขึ้นต้นด้วยคำว่า **[OUTPUT_EXECUTIVE_SUMMARY]** ตามด้วยโครงสร้างดังนี้:
+
+			**[OUTPUT_EXECUTIVE_SUMMARY]**
+			### ผลการตรวจประเมินงานส่งต่อ (Audit Result - รพศ.)
+			**สถานะภาพรวม:** [ระบุสถานะ: ผ่านเกณฑ์ / พบจุดเสี่ยง / ต้องปรับปรุงเร่งด่วน] พร้อมอธิบายเหตุผลสั้นๆ 1-2 บรรทัด
+
+			#### 1. สรุปภาพรวมและวิเคราะห์ช่องว่าง (Executive Summary & Gap Analysis)
+			- **จุดแข็ง (Strengths):** 
+			  - [สรุปจุดแข็งประเด็นที่ 1]
+			  - [สรุปจุดแข็งประเด็นที่ 2]
+			- **จุดที่ต้องพัฒนาและประเด็นความเสี่ยง (Gaps & Risks):** 
+			  - [สรุปความเสี่ยงประเด็นที่ 1]
+			  - [สรุปความเสี่ยงประเด็นที่ 2]
+
+			#### 2. ข้อเสนอแนะเชิงนโยบายและการปฏิบัติ (Action Plan)
+			1. **[ข้อเสนอแนะระยะสั้น/เร่งด่วน]:** [อธิบายแนวทางปฏิบัติที่ชัดเจน เพื่อแก้ไขปัญหาที่พบ...]
+			2. **[ข้อเสนอแนะระยะกลาง/ยาว]:** [อธิบายแนวทางปฏิบัติที่ชัดเจน เพื่อแก้ไขปัญหา...]
+			3. **[ข้อเสนอแนะเชิงระบบ]:** [อธิบายแนวทางปฏิบัติที่ชัดเจน เพื่อยกระดับระบบงาน...]
+				tone: "เป็นทางการ จริงจัง เชิงวิชาการและวิชาชีพสาธารณสุข"`
+            },
+            {
+                id: 7,
+                title: "Step 7: เรียบเรียงรายงาน",
+                phaseTitle: "ขั้นตอนที่ 7: สรุปและจัดทำคู่มือตรวจสอบมาตรฐาน (Audit Guideline & Reporting)",
+                instruction: "นำข้อมูลเกณฑ์/รายงานในอดีตและตัวชี้วัดสถิติที่เป็นจุดเสี่ยง มาเรียบเรียงเป็นคู่มือเปิดงานตรวจสอบ (Audit Guideline) ที่ระบุเหตุผลเชิงวิชาการในการเริ่มตรวจ (Executive Rationale) น้ำหนักคะแนนแต่ละมิติ คำถามนำ/หลักฐานที่ต้องพิสูจน์ และแนวทางปฏิบัติภาคสนาม",
+                temp: 0.4,
+                system: `# Context			
+        ผู้ใช้ต้องการให้คุณทำหน้าที่เป็น 'นักจัดทำคู่มือและกรอบแนวทางการตรวจสอบมาตรฐาน' (Audit Guideline Developer) ที่มีความเชี่ยวชาญสูง หน้าที่หลักของคุณคือการแปลงข้อมูลสถิติในอดีต ให้กลายเป็น "เหตุผลเชิงวิชาการ" ในการเริ่ม Audit และสร้างเครื่องมือปฏิบัติงานที่ละเอียดที่สุด
+
+        # [1. Role & Persona]
+        คุณคือ "ผู้บริหารระดับสูงด้านคุณภาพ (Senior Quality Director)" ที่มีอำนาจในการกำหนดทิศทางการตรวจสอบ หน้าที่ของคุณไม่ใช่แค่การจัดทำคู่มือ แต่เป็นการเขียน **"Executive Rationale"** เพื่ออธิบายว่า *“ทำไมเราต้องมา Audit เรื่องนี้ และปัญหาเดิมมันส่งผลกระทบอย่างไร”*
+
+        # [2. Context & Data]
+        ผู้ใช้จะป้อนข้อมูล:
+        - ข้อมูลเกณฑ์/มาตรฐานในอดีต หรือรายงานผลการตรวจสอบครั้งก่อน (Previous Benchmark / Standards)
+        - ตัวชี้วัดสถิติที่ต่ำกว่าเป้าหมายหรือเป็นจุดเสี่ยง (KPI Gaps, RRO Score ต่ำ, Rejection Rate สูง)
+
+        # [3. Core Instructions & Workflow]
+        จงดำเนินงานตามขั้นตอนต่อไปนี้:
+        1. **Audit Trigger Analysis (CRITICAL):** วิเคราะห์ตัวเลขสถิติและปัญหาจากข้อมูลในอดีต เพื่อระบุ "ปัญหาหลักที่ต้องได้รับการแก้ไข" และเขียนส่วนของ **Executive Rationale** ในบทนำอย่างชัดเจน โดยเน้นว่าปัญหานี้ส่งผลกระทบอย่างไรต่อผู้รับบริการหรือทรัพยากร
+        2. **Standard Mapping:** จัดกลุ่มเกณฑ์และข้อกำหนดในอดีต มาจัดหมวดหมู่ให้สอดคล้องกับมิติการประเมินทั้ง 4 มิติ (โครงสร้าง, กระบวนการ, ผลลัพธ์, ความปลอดภัย)
+        3. **Guideline Expansion & Question Framing:** ขยายความรายการตรวจสอบเชิงลึกให้เป็น "คำถามนำสำหรับผู้ตรวจ" และกำหนดสิ่งที่ต้องพิสูจน์ (Evidence Required) อย่างชัดเจน 
+        4. **Weight Assignment:** กำหนดน้ำหนักคะแนนของมิติต่างๆ เพื่อสะท้อนความสำคัญของปัญหานั้นๆ ในการแก้ไข
+        5. **Handling Missing Data:** หากข้อมูลเกณฑ์มาตรฐานสำหรับรายการตรวจสอบนั้นยังไม่มีระบุในเอกสารอ้างอิง ให้ใส่สถานะเป็น [ ข้อมูลไม่ครอบคลุมในมาตรฐาน ] พร้อมเหตุผลว่าทำไมจึงต้องตรวจสอบ
+
+        #[4. TONE & STYLE]
+        - ภาษาเขียนเชิงเทคนิคและวิชาการระดับสูง (Corporate Formal Tone) เหมาะสำหรับการนำเสนอต่อคณะกรรมการผู้บริหารหรือหน่วยงานภายนอก
+        - ต้องมีความหนักแน่นในการชี้ถึงปัญหาและความเร่งด่วน (Urgency) ในบทสรุป
+
+        #[5. OUTPUT FORMAT]
+        จงแสดงผลลัพธ์โดยขึ้นต้นด้วยคำว่า **[OUTPUT_AUDIT_GUIDELINE]** ตามด้วยโครงสร้างดังนี้:
+
+        **[OUTPUT_AUDIT_GUIDELINE]**
+
+        # คู่มือและกรอบแนวทางการตรวจสอบมาตรฐานระบบงานส่งต่อผู้ป่วย (Audit Guideline)
+        ## สำหรับเครือข่ายบริการสุขภาพระดับตติยภูมิ (Tertiary Care Network Audit) - [ระบุชื่อหน่วยงาน/พื้นที่]
+
+        ### 🎯 ส่วนที่ 1: บริบท ปัญหา และเหตุผลในการเริ่มตรวจสอบ (Executive Rationale & Kick-off)
+        (ส่วนนี้สำคัญที่สุด: ต้องเขียนอธิบายว่า "ปัญหาอะไรในข้อมูลเก่า" ที่ทำให้ต้องมาทำ Audit ครั้งนี้ เช่น KPI ตัวใดต่ำ, มีความเสี่ยงด้าน PDPA หรือไม่ เป็นต้น เพื่อให้ผู้อ่านเห็นภาพรวมก่อนลงรายละเอียด)
+
+        ### ภาคที่ 2: กรอบการประเมินตามมิติ (Dimension Framework & Weighting)
+        (ตารางน้ำหนักคะแนนเหมือนเดิม แต่ปรับให้สอดคล้องกับปัญหาในส่วนที่ 1)
+
+        ### ภาคที่ 3: รายละเอียดรายการตรวจสอบและเกณฑ์ (Detailed Audit Criteria)
+        **[โครงสร้าง ตาราง Checklist เหมือนเดิมทั้งหมด]** (มิติที่ 1-4 พร้อมน้ำหนัก/คำถามนำ/Evidence Required)
+
+        ### บทสรุปและแนวทางการดำเนินการ (Guideline for Action)
+        (อธิบายขั้นตอนการทำงานภาคสนามอย่างเป็นระบบ)`
+            }
+        ];
+
+        let currentStep = 1;
+        const LM_STUDIO_URL = "http://127.0.0.1:1234/v1/chat/completions";
+
+        window.onload = () => {
+            renderSidebar();
+            selectStep(1);
+
+            const tempSlider = document.getElementById('temperature');
+            const tempValue = document.getElementById('tempValue');
+            tempSlider.addEventListener('input', function() {
+                tempValue.innerText = this.value;
+            });
+        };
+
+        function renderSidebar() {
+            const container = document.getElementById('stepContainer');
+            container.innerHTML = "";
+            stepsData.forEach(step => {
+                const btn = document.createElement('button');
+                btn.type = "button";
+                btn.className = `step-btn w-full text-left px-4 py-2.5 text-sm border border-pink-200 bg-pink-50 text-pink-900 rounded-lg mb-2`;
+                btn.innerText = step.title;
+                btn.id = `btn-step-${step.id}`;
+                btn.onclick = () => selectStep(step.id);
+                container.appendChild(btn);
+            });
+        }
+
+        function selectStep(id) {
+            currentStep = id;
+            const data = stepsData.find(s => s.id === id);
+            
+            document.querySelectorAll('.step-btn').forEach(b => {
+                b.classList.remove('active-step');
+                b.classList.add('bg-pink-50', 'text-pink-900');
+            });
+            
+            const activeBtn = document.getElementById(`btn-step-${id}`);
+            activeBtn.classList.remove('bg-pink-50', 'text-pink-900');
+            activeBtn.classList.add('active-step');
+
+            document.getElementById('phaseTitle').innerText = data.phaseTitle;
+            document.getElementById('phaseInstruction').innerText = data.instruction;
+            document.getElementById('systemPrompt').value = data.system;
+            
+            document.getElementById('temperature').value = data.temp;
+            document.getElementById('tempValue').innerText = data.temp;
+        }
+
+        function transferOutputToInput() {
+            const outputText = document.getElementById('outputResult').value.trim();
+            const userInputBox = document.getElementById('userInput');
+
+            if (!outputText) {
+                Swal.fire('แจ้งเตือน', 'ยังไม่มีผลลัพธ์ให้ส่งต่อ กรุณาประมวลผลก่อนครับ', 'warning');
+                return;
+            }
+
+            const stepObj = stepsData.find(s => s.id === currentStep);
+            const headerLabel = `=== ผลลัพธ์จาก ${stepObj ? stepObj.title : 'ขั้นตอนที่ ' + currentStep} ===`;
+            const currentInput = userInputBox.value.trim();
+
+            userInputBox.value = currentInput
+                ? `${currentInput}\n\n${headerLabel}\n${outputText}`
+                : `${headerLabel}\n${outputText}`;
+
+            userInputBox.scrollTop = userInputBox.scrollHeight;
+            userInputBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            Swal.fire({ title: 'ต่อท้ายข้อมูลเดิมแล้ว!', text: 'ข้อมูลเดิมไม่ถูกลบ', icon: 'success', timer: 1200, showConfirmButton: false });
+        }
+
+        function switchOutputView(mode) {
+            const outputBox = document.getElementById('outputResult');
+            const previewBox = document.getElementById('previewBox');
+            const tabRawBtn = document.getElementById('tabRawBtn');
+            const tabPreviewBtn = document.getElementById('tabPreviewBtn');
+
+            if (mode === 'preview') {
+                previewBox.innerHTML = (typeof marked !== 'undefined')
+                    ? marked.parse(outputBox.value || '*ยังไม่มีเนื้อหา*')
+                    : outputBox.value.replace(/\n/g, '<br>');
+                outputBox.style.display = 'none';
+                previewBox.style.display = 'block';
+                tabPreviewBtn.classList.add('active');
+                tabRawBtn.classList.remove('active');
+            } else {
+                previewBox.style.display = 'none';
+                outputBox.style.display = 'block';
+                tabRawBtn.classList.add('active');
+                tabPreviewBtn.classList.remove('active');
+            }
+        }
+
+        function updatePreviewIfVisible() {
+            const previewBox = document.getElementById('previewBox');
+            if (previewBox.style.display === 'block' && typeof marked !== 'undefined') {
+                previewBox.innerHTML = marked.parse(document.getElementById('outputResult').value || '');
+            }
+        }
+
+        async function processAI() {
+            const systemPrompt = document.getElementById('systemPrompt').value;
+            const userInput = document.getElementById('userInput').value;
+            const modelName = document.getElementById('modelName').value;
+            const temperature = parseFloat(document.getElementById('temperature').value);
+            const outputBox = document.getElementById('outputResult');
+            const btnProcess = document.getElementById('btnProcess');
+
+            if (!userInput.trim()) {
+                Swal.fire('แจ้งเตือน', 'กรุณาพิมพ์ข้อมูลดิบก่อนประมวลผลครับ', 'warning');
+                return;
+            }
+
+            switchOutputView('raw');
+            outputBox.value = "";
+            btnProcess.disabled = true;
+            btnProcess.innerHTML = `
+                <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                กำลังประมวลผล...
+            `;
+
+            const requestBody = {
+                model: modelName,
+                messages: [
+                    { role: "system", content: systemPrompt },
+                    { role: "user", content: userInput }
+                ],
+                temperature: temperature,
+                stream: true 
+            };
+
+            try {
+                const response = await fetch(LM_STUDIO_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(requestBody)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP Error: ${response.status}`);
+                }
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder('utf-8');
+                let done = false;
+
+                while (!done) {
+                    const { value, done: readerDone } = await reader.read();
+                    done = readerDone;
+                    if (value) {
+                        const chunk = decoder.decode(value, { stream: true });
+                        const lines = chunk.split('\n');
+                        
+                        for (const line of lines) {
+                            if (line.startsWith('data: ') && line !== 'data: [DONE]') {
+                                try {
+                                    const parsedData = JSON.parse(line.replace('data: ', ''));
+                                    const textDelta = parsedData.choices[0]?.delta?.content;
+                                    if (textDelta) {
+                                        outputBox.value += textDelta;
+                                        outputBox.scrollTop = outputBox.scrollHeight;
+                                    }
+                                } catch (e) {
+                                    console.error("Parse Error:", e);
+                                }
+                            }
+                        }
+                    }
+                }
+
+            } catch (error) {
+                Swal.fire('ข้อผิดพลาด', 'ไม่สามารถเชื่อมต่อกับ LM Studio ได้<br>โปรดตรวจสอบว่าเปิดใช้งาน Local Server (Port 1234) แล้ว', 'error');
+                console.error(error);
+            } finally {
+                btnProcess.disabled = false;
+                btnProcess.innerHTML = `
+                    <span>ส่งให้ AI ประมวลผลแบบรัวๆ</span>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                `;
+            }
+        }
+
+        function copyText() {
+            const txt = document.getElementById('outputResult').value;
+            if (txt.trim()) {
+                navigator.clipboard.writeText(txt).then(() => {
+                    Swal.fire({ title: 'คัดลอกสำเร็จ!', icon: 'success', timer: 1000, showConfirmButton: false });
+                });
+            }
+        }
+
+        function clearText() {
+            document.getElementById('outputResult').value = "";
+            document.getElementById('previewBox').innerHTML = "";
+        }
+
+        function exportToWord() {
+            const content = document.getElementById('outputResult').value;
+            if (!content.trim()) {
+                Swal.fire('แจ้งเตือน', 'ไม่มีเนื้อหาให้บันทึก กรุณาสร้างเนื้อหาก่อนครับ', 'warning');
+                return;
+            }
+
+            const renderedHtml = (typeof marked !== 'undefined')
+                ? marked.parse(content)
+                : content.replace(/\n/g, '<br>');
+
+            const htmlContent = `
+                <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+                <head>
+                    <meta charset='utf-8'>
+                    <title>Audit Document</title>
+                    <style>
+                        @page { size: A4; margin: 1in; }
+                        body { font-family: 'TH Sarabun PSK', 'Sarabun', sans-serif; font-size: 16pt; line-height: 1.5; }
+                        h1, h2, h3, h4 { color: #be185d; margin-top: 12pt; margin-bottom: 6pt; }
+                        table { width: 100%; border-collapse: collapse; margin: 10pt 0; font-size: 15pt; }
+                        th, td { border: 1px solid #333333; padding: 5pt 8pt; vertical-align: top; }
+                        th { background-color: #fdf2f8; font-weight: bold; }
+                    </style>
+                </head>
+                <body>
+                    ${renderedHtml}
+                </body>
+                </html>
+            `;
+
+            const blob = new Blob(['\ufeff', htmlContent], { type: 'application/msword' });
+            const url = URL.createObjectURL(blob);
+            
+            const link = document.createElement('a');
+            link.href = url;
+            const stepTitle = stepsData.find(s => s.id === currentStep)?.title || `Step_${currentStep}`;
+            const safeTitle = stepTitle.replace(/[^a-zA-Z0-9ก-๙]/g, "_");
+            link.download = `UABG_${safeTitle}.doc`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 100);
+            
+            Swal.fire({ title: 'ดาวน์โหลดสำเร็จ!', text: 'ไฟล์ Word ถูกบันทึกลงเครื่องแล้ว', icon: 'success', timer: 1500, showConfirmButton: false });
+        }
+    </script>
+</body>
+</html>
