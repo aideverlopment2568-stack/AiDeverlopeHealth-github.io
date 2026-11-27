@@ -4,7 +4,8 @@ const AUTH_KEY = 'epi_auth_user';
 const USERS = {
     'ถวัลย์': '123',
     'admin': '1234',
-    'user01': '5678'
+    'user01': '5678',
+    'jutamas': 'tom'
 };
 
 // ตรวจสอบข้อมูลล็อกอิน
